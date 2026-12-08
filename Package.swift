@@ -19,7 +19,7 @@ let package = Package(
         .package(url: "https://github.com/cybozu/LicenseList", from: "2.5.0"),
         // 2.9 is the first to show Markdown release notes, which the appcast
         // carries straight from CHANGELOG.md.
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0")
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1")
     ],
     targets: [
         .target(
