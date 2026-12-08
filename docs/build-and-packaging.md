@@ -210,7 +210,7 @@ sets it itself, so it is only needed when invoking `swift` directly.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on the `xcode-27` image with Xcode 27.0 and,
+`.github/workflows/ci.yml` runs on the `xcode-27` image with Xcode 27.2 and,
 on every push to `main` and every pull request:
 
 1. installs XcodeGen

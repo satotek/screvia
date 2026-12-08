@@ -14,7 +14,7 @@ options:
   generateEmptyDirectories: true
   # Becomes LastUpgradeCheck. Raise it only together with the settings below,
   # after diffing them against a fresh project from the new Xcode's template.
-  xcodeVersion: "27.0"
+  xcodeVersion: "27.2"
 
 # What Xcode 27's project template sets and XcodeGen's presets don't.
 settings:
