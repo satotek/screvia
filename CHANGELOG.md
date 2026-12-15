@@ -6,6 +6,14 @@ version cannot be released until its section is written.
 
 ## [Unreleased]
 
+### Added
+
+- Actionable toasts: copying recognised text offers Undo (to restore the
+  previous clipboard contents if nothing else has changed it) and Edit
+  (to open the text window and refine it), and copying a colour offers a
+  button to cycle between HEX, CSS and Swift formats in place. Hovering
+  an actionable toast keeps it on screen until the pointer leaves.
+
 ## [0.6.0] - 2026-10-25
 
 ### Added

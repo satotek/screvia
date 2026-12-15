@@ -7,18 +7,21 @@ final class TextCaptureWindowController {
     private var window: NSWindow?
     private var hosting: NSHostingView<TextCaptureView>?
 
-    /// Opens the window with `text` still being recognized; call `update`
-    /// when it is ready.
-    func show(image: NSImage, onCopyAll: @escaping (String) -> Void) {
+    /// Opens the window with `image` (when captured from the screen or editor)
+    /// and optional `text`. Pass `text: nil` while recognition is running and
+    /// call `update(text:)` when it finishes, or pass already-recognized text
+    /// to open straight into editing.
+    func show(image: NSImage? = nil, text: String? = nil, onCopyAll: @escaping (String) -> Void) {
         window?.close()
 
-        let hosting = NSHostingView(rootView: TextCaptureView(image: image, text: nil, onCopyAll: onCopyAll))
+        let hosting = NSHostingView(rootView: TextCaptureView(image: image, text: text, onCopyAll: onCopyAll))
         // See AnnotationEditorController: the window is sized here and by
         // the user, never by the content.
         hosting.sizingOptions = [.minSize]
 
+        let initialSize = image == nil ? NSSize(width: 500, height: 320) : NSSize(width: 640, height: 560)
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 560),
+            contentRect: NSRect(origin: .zero, size: initialSize),
             styleMask: [.titled, .closable, .resizable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -49,7 +52,7 @@ final class TextCaptureWindowController {
 }
 
 struct TextCaptureView: View {
-    let image: NSImage
+    let image: NSImage?
     /// `nil` while recognizing; empty when the image has no text.
     let text: String?
     let onCopyAll: (String) -> Void
@@ -58,28 +61,30 @@ struct TextCaptureView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GeometryReader { geometry in
-                let fitted = Self.aspectFit(image.size, in: geometry.size)
-                ZStack {
-                    Image(nsImage: image)
-                        .resizable()
-                        .frame(width: fitted.width, height: fitted.height)
-                    LiveTextOverlay(image: image)
-                        .frame(width: fitted.width, height: fitted.height)
+            if let image {
+                GeometryReader { geometry in
+                    let fitted = Self.aspectFit(image.size, in: geometry.size)
+                    ZStack {
+                        Image(nsImage: image)
+                            .resizable()
+                            .frame(width: fitted.width, height: fitted.height)
+                        LiveTextOverlay(image: image)
+                            .frame(width: fitted.width, height: fitted.height)
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
                 }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-            }
-            .padding(16)
-            .frame(minHeight: 160)
-            .background(Color(nsColor: .underPageBackgroundColor))
+                .padding(16)
+                .frame(minHeight: 160)
+                .background(Color(nsColor: .underPageBackgroundColor))
 
-            Divider()
+                Divider()
+            }
 
             Group {
                 if text == nil {
                     ProgressView(L10n.text("textCapture.recognizing"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if text?.isEmpty == true {
+                } else if text?.isEmpty == true, image != nil {
                     Text(L10n.text("error.noTextFound"))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -95,7 +100,7 @@ struct TextCaptureView: View {
             Divider()
 
             HStack {
-                Text(L10n.text("textCapture.hint"))
+                Text(L10n.text(image == nil ? "textCapture.editHint" : "textCapture.hint"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -108,7 +113,7 @@ struct TextCaptureView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
         }
-        .frame(minWidth: 460, minHeight: 420)
+        .frame(minWidth: image == nil ? 380 : 460, minHeight: image == nil ? 240 : 420)
         .onChange(of: text, initial: true) { _, newValue in
             editedText = newValue ?? ""
         }

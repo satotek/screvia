@@ -15,8 +15,8 @@ struct AnnotationEditorView: View {
     let onSaveAs: (NSImage, AnnotationDocument) -> Void
     let onCopy: (NSImage) -> Void
     let onCopyText: (NSImage) -> Void
-    /// Gets a colour's hex code to put on the clipboard.
-    let onCopyColor: (String) -> Void
+    /// Gets a picked colour and its format to put on the clipboard.
+    let onCopyColor: (AnnotationColor, ColorCodeFormat) -> Void
     /// The image on the clipboard, if there is one, for Paste.
     let onReadClipboardImage: () -> NSImage?
     /// Asks for an image file and hands it over, for Insert Image.
@@ -52,7 +52,7 @@ struct AnnotationEditorView: View {
         onSaveAs: @escaping (NSImage, AnnotationDocument) -> Void,
         onCopy: @escaping (NSImage) -> Void,
         onCopyText: @escaping (NSImage) -> Void,
-        onCopyColor: @escaping (String) -> Void,
+        onCopyColor: @escaping (AnnotationColor, ColorCodeFormat) -> Void,
         onReadClipboardImage: @escaping () -> NSImage? = { nil },
         onChooseImage: @escaping (@escaping (NSImage) -> Void) -> Void = { _ in }
     ) {
@@ -205,7 +205,7 @@ struct AnnotationEditorView: View {
             return
         }
         applyStyle { $0.color = picked }
-        onCopyColor(colorFormat.code(for: picked))
+        onCopyColor(picked, colorFormat)
     }
 
     // MARK: - Inserting
@@ -700,7 +700,7 @@ struct AnnotationEditorView: View {
 
             Button(hoverColor.map(colorFormat.code(for:)) ?? "—") {
                 if let hoverColor {
-                    onCopyColor(colorFormat.code(for: hoverColor))
+                    onCopyColor(hoverColor, colorFormat)
                 }
             }
             .buttonStyle(.plain)
@@ -772,7 +772,7 @@ struct AnnotationEditorView: View {
         onSaveAs: { _, _ in },
         onCopy: { _ in },
         onCopyText: { _ in },
-        onCopyColor: { _ in }
+        onCopyColor: { _, _ in }
     )
 }
 #endif

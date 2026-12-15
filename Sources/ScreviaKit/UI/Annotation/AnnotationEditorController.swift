@@ -22,7 +22,7 @@ final class AnnotationEditorController {
         onSaveAs: @escaping (NSImage, AnnotationDocument, URL) -> Void,
         onCopy: @escaping (NSImage) -> Void,
         onCopyText: @escaping (NSImage) -> Void,
-        onCopyColor: @escaping (String) -> Void
+        onCopyColor: @escaping (AnnotationColor, ColorCodeFormat) -> Void
     ) {
         window?.close()
 
