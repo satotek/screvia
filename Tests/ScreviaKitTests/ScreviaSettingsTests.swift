@@ -41,6 +41,7 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertFalse(settings.shadowEnabled)
         XCTAssertTrue(settings.showsLoupe)
         XCTAssertFalse(settings.usesSystemAreaSelection)
+        XCTAssertTrue(settings.showsRecordingIndicator)
     }
 
     func testDefaultSaveDirectoryIsAScreviaFolder() {
@@ -81,6 +82,7 @@ final class ScreviaSettingsTests: XCTestCase {
         settings.hideDesktopIcons = true
         settings.showsLoupe = false
         settings.usesSystemAreaSelection = true
+        settings.showsRecordingIndicator = false
         settings.textJoinLines = true
         settings.textLanguage = .english
         settings.historyLimit = 100
@@ -112,6 +114,7 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertTrue(reloaded.hideDesktopIcons)
         XCTAssertFalse(reloaded.showsLoupe)
         XCTAssertTrue(reloaded.usesSystemAreaSelection)
+        XCTAssertFalse(reloaded.showsRecordingIndicator)
         XCTAssertTrue(reloaded.textJoinLines)
         XCTAssertEqual(reloaded.textLanguage, .english)
         XCTAssertEqual(reloaded.historyLimit, 100)
@@ -223,6 +226,7 @@ final class ScreviaSettingsTests: XCTestCase {
         settings.historyLimit = 50
         settings.showsLoupe = false
         settings.usesSystemAreaSelection = true
+        settings.showsRecordingIndicator = false
 
         settings.reset()
 
@@ -241,6 +245,7 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertFalse(settings.shadowEnabled)
         XCTAssertTrue(settings.showsLoupe)
         XCTAssertFalse(settings.usesSystemAreaSelection)
+        XCTAssertTrue(settings.showsRecordingIndicator)
     }
 
     func testResetIsPersistedRatherThanOnlyInMemory() {

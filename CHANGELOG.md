@@ -6,6 +6,14 @@ version cannot be released until its section is written.
 
 ## [Unreleased]
 
+### Added
+
+- Recording controls at the top of the screen while recording: a dark pill
+  hugging the MacBook notch (or centred below the menu bar on displays
+  without a notch) with a pulsing indicator, the elapsed time and a stop
+  button. It stays out of the recorded video and can be turned off under
+  Settings → Capture.
+
 ## [0.6.0] - 2026-10-25
 
 ### Added
