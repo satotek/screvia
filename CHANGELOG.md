@@ -26,6 +26,9 @@ version cannot be released until its section is written.
   phone numbers, URLs with credentials or tokens, card numbers, API keys,
   and faces, and covers each with an editable blur annotation in a single
   undoable step.
+- Several annotations can be selected at once in the editor: Shift-click
+  adds or removes one, and the selection moves, duplicates, reorders and
+  deletes together.
 - UI-element snapping while choosing an area for still captures. Hovering
   highlights buttons, sidebars, panels and other controls under the pointer
   so a plain click captures them, and scrolling widens to parent containers
