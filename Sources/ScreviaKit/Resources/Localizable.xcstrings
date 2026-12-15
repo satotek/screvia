@@ -3937,6 +3937,22 @@
         }
       }
     },
+    "preferences.recording": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録画"
+          }
+        }
+      }
+    },
     "preferences.reset": {
       "localizations": {
         "en": {
@@ -4141,6 +4157,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ポインタの下のピクセルを拡大し、位置・色・選択範囲のサイズを表示します。"
+          }
+        }
+      }
+    },
+    "preferences.showsRecordingIndicator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show recording controls at the top of the screen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録画中に画面上部にコントロールを表示"
+          }
+        }
+      }
+    },
+    "preferences.showsRecordingIndicatorHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the elapsed time and a stop button around the notch, or below the menu bar. It is kept out of the recording."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経過時間と停止ボタンをノッチの左右、またはメニューバーの下に表示します。録画映像には写りません。"
           }
         }
       }
@@ -4509,6 +4557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "録画を停止"
+          }
+        }
+      }
+    },
+    "recording.stopShort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
           }
         }
       }

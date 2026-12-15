@@ -101,6 +101,7 @@ final class ScreviaSettings: ObservableObject {
         static let hideDesktopIcons = "hideDesktopIcons"
         static let showsLoupe = "showsLoupe"
         static let usesSystemAreaSelection = "usesSystemAreaSelection"
+        static let showsRecordingIndicator = "showsRecordingIndicator"
         static let textJoinLines = "textJoinLines"
         static let textLanguage = "textLanguage"
         static let historyLimit = "historyLimit"
@@ -229,6 +230,12 @@ final class ScreviaSettings: ObservableObject {
         didSet { defaults.set(usesSystemAreaSelection, forKey: Key.usesSystemAreaSelection) }
     }
 
+    /// Shows the elapsed-time pill and stop button at the notch (or below
+    /// the menu bar) while a screen recording runs.
+    @Published var showsRecordingIndicator: Bool {
+        didSet { defaults.set(showsRecordingIndicator, forKey: Key.showsRecordingIndicator) }
+    }
+
     /// Joins recognized lines into one paragraph, for text that was wrapped
     /// only by the layout it was captured from.
     @Published var textJoinLines: Bool {
@@ -280,6 +287,7 @@ final class ScreviaSettings: ObservableObject {
         hideDesktopIcons = defaults.object(forKey: Key.hideDesktopIcons) as? Bool ?? false
         showsLoupe = defaults.object(forKey: Key.showsLoupe) as? Bool ?? true
         usesSystemAreaSelection = defaults.object(forKey: Key.usesSystemAreaSelection) as? Bool ?? false
+        showsRecordingIndicator = defaults.object(forKey: Key.showsRecordingIndicator) as? Bool ?? true
         textJoinLines = defaults.object(forKey: Key.textJoinLines) as? Bool ?? false
         textLanguage = TextLanguage(rawValue: defaults.string(forKey: Key.textLanguage) ?? "") ?? .automatic
         let storedLimit = defaults.object(forKey: Key.historyLimit) as? Int ?? 30
@@ -334,6 +342,7 @@ final class ScreviaSettings: ObservableObject {
         hideDesktopIcons = false
         showsLoupe = true
         usesSystemAreaSelection = false
+        showsRecordingIndicator = true
         textJoinLines = false
         textLanguage = .automatic
         historyLimit = 30

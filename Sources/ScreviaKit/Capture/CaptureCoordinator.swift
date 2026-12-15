@@ -24,6 +24,7 @@ final class CaptureCoordinator: ObservableObject {
     private let textCaptureController = TextCaptureWindowController()
     private let desktopCover = DesktopCover()
     private let recorder = ScreenRecorder()
+    private let recordingIndicatorController = RecordingIndicatorController()
     private let recordingWindowController = RecordingWindowController()
 
     private var areaSelectionController: AreaSelectionController?
@@ -142,6 +143,7 @@ final class CaptureCoordinator: ObservableObject {
 
     func stop() {
         shortcutMonitor.stop()
+        recordingIndicatorController.hide()
     }
 
     func displayInfos() -> [DisplayInfo] {
@@ -395,13 +397,35 @@ final class CaptureCoordinator: ObservableObject {
             guard let self else {
                 return
             }
+            // Show the pill before querying SCShareableContent so its window
+            // number can be excluded from the recording filter.
+            let showsIndicator = self.settings.showsRecordingIndicator
+            var excludedWindowNumbers: [Int] = []
+            if showsIndicator,
+               let windowNumber = self.recordingIndicatorController.show(
+                   on: screen,
+                   onStop: { [weak self] in self?.stopRecording() }
+               ) {
+                excludedWindowNumbers.append(windowNumber)
+            }
             do {
                 try FileManager.default.createDirectory(at: Self.recordingDirectory, withIntermediateDirectories: true)
                 // The pointer is what a viewer follows in a recording, so it
                 // is always in, whatever the setting for still captures.
-                try await self.recorder.start(displayID: displayID, sourceRect: sourceRect, showsCursor: true, to: url)
-                self.onRecordingChange?(Date())
+                try await self.recorder.start(
+                    displayID: displayID,
+                    sourceRect: sourceRect,
+                    showsCursor: true,
+                    excludingWindowNumbers: excludedWindowNumbers,
+                    to: url
+                )
+                let startedAt = Date()
+                if showsIndicator {
+                    self.recordingIndicatorController.startTimer(since: startedAt)
+                }
+                self.onRecordingChange?(startedAt)
             } catch {
+                self.recordingIndicatorController.hide()
                 ErrorPresenter.present(error)
             }
         }
@@ -413,6 +437,7 @@ final class CaptureCoordinator: ObservableObject {
         guard isRecording else {
             return
         }
+        recordingIndicatorController.hide()
         onRecordingChange?(nil)
         // The capture folder even with saving turned off: a video cannot
         // go to the clipboard instead, and the window opened next needs a

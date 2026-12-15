@@ -12,6 +12,11 @@ version cannot be released until its section is written.
   small guide floats over System Settings with Screvia's icon to drag into
   the list. The Accessibility guide goes away by itself once the switch is
   on; the Screen Recording one offers to restart Screvia.
+- Recording controls at the top of the screen while recording: a dark pill
+  hugging the MacBook notch (or centred below the menu bar on displays
+  without a notch) with a pulsing indicator, the elapsed time and a stop
+  button. It stays out of the recorded video and can be turned off under
+  Settings → Capture.
 
 ### Changed
 

@@ -319,6 +319,13 @@ struct CapturePreferences: View {
 
         PreferencesSeparator()
 
+        PreferencesRow(L10n.text("preferences.recording")) {
+            Toggle(L10n.text("preferences.showsRecordingIndicator"), isOn: $settings.showsRecordingIndicator)
+            PreferencesHint(L10n.text("preferences.showsRecordingIndicatorHint"))
+        }
+
+        PreferencesSeparator()
+
         PreferencesRow(L10n.text("preferences.textCapture")) {
             Picker(L10n.text("preferences.textLanguage"), selection: $settings.textLanguage) {
                 ForEach(TextLanguage.allCases) { language in

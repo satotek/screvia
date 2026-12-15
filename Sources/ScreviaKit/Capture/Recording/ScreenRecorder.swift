@@ -34,14 +34,39 @@ final class ScreenRecorder: NSObject {
     var isRecording: Bool { stream != nil }
 
     /// `sourceRect` is in points from the display's top-left corner; nil
-    /// records the whole display.
-    func start(displayID: CGDirectDisplayID, sourceRect: CGRect?, showsCursor: Bool, to url: URL) async throws {
-        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+    /// records the whole display. `excludingWindowNumbers` lists AppKit window
+    /// numbers (such as the recording indicator pill) to omit from the video.
+    func start(
+        displayID: CGDirectDisplayID,
+        sourceRect: CGRect?,
+        showsCursor: Bool,
+        excludingWindowNumbers: [Int] = [],
+        to url: URL
+    ) async throws {
+        // ScreenCaptureKit on macOS 15+ ignores the legacy
+        // `NSWindow.sharingType = .none` flag, so we exclude the indicator
+        // panel explicitly by window number via `SCContentFilter`. Excluding
+        // only specific windows (rather than the whole Screvia process) also
+        // keeps Screvia's editor and pinned captures recordable.
+        let excludedIDs = Set(excludingWindowNumbers)
+        // `onScreenWindowsOnly: false` ensures a panel that was just ordered
+        // front is already visible in the window list before the next display
+        // commit.
+        var content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+        var excludedWindows = content.windows.filter { excludedIDs.contains(Int($0.windowID)) }
+        if !excludedIDs.isEmpty && excludedWindows.count < excludedIDs.count {
+            try? await Task.sleep(for: .milliseconds(50))
+            content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+            excludedWindows = content.windows.filter { excludedIDs.contains(Int($0.windowID)) }
+            if excludedWindows.count < excludedIDs.count {
+                Log.capture.warning("Some excluded windows were not found in SCShareableContent")
+            }
+        }
         guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
             throw RecorderError.displayUnavailable
         }
 
-        let filter = SCContentFilter(display: display, excludingWindows: [])
+        let filter = SCContentFilter(display: display, excludingWindows: excludedWindows)
         let area = sourceRect ?? CGRect(x: 0, y: 0, width: display.width, height: display.height)
         let size = RecordingMath.pixelSize(points: area.size, scale: CGFloat(filter.pointPixelScale))
 
