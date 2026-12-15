@@ -1073,6 +1073,9 @@ final class CaptureCoordinator: ObservableObject {
             onCopyColor: { [weak self] hex in
                 self?.imageStore.copyToClipboard(text: hex)
                 self?.toastController.show(L10n.format("toast.colorCopied", hex), symbol: "eyedropper")
+            },
+            onNotice: { [weak self] message, symbol in
+                self?.toastController.show(message, symbol: symbol)
             }
         )
     }

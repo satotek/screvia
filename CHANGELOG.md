@@ -6,6 +6,13 @@ version cannot be released until its section is written.
 
 ## [Unreleased]
 
+### Added
+
+- Auto Blur in the editor (⇧⌘B): scans the image on your Mac for emails,
+  phone numbers, URLs with credentials or tokens, card numbers, API keys,
+  and faces, and covers each with an editable blur annotation in a single
+  undoable step.
+
 ## [0.6.0] - 2026-10-25
 
 ### Added

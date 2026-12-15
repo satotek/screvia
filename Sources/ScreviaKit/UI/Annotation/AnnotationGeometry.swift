@@ -39,6 +39,24 @@ nonisolated enum AnnotationSpace {
             y: min(max(point.y, area.minY), area.maxY)
         )
     }
+
+    /// Converts a Vision normalized box (bottom-left origin, 0...1) into
+    /// annotation space (top-left origin, 0...1), expanded by `padding` on
+    /// each side and clipped to `area`.
+    static func fromVision(
+        _ visionRect: CGRect,
+        padding: CGSize = .zero,
+        within area: CGRect = unit
+    ) -> CGRect {
+        let flipped = CGRect(
+            x: visionRect.minX,
+            y: 1 - visionRect.maxY,
+            width: visionRect.width,
+            height: visionRect.height
+        )
+        let padded = flipped.insetBy(dx: -padding.width, dy: -padding.height)
+        return padded.intersection(area)
+    }
 }
 
 /// A grip on a selected annotation that resizes it when dragged.

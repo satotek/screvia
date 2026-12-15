@@ -88,4 +88,15 @@ final class LocalizationKeyTests: XCTestCase {
     func testMagnifierShapes() throws {
         try assertTranslated(MagnifierShape.allCases.map { "style.magnifierShape.\($0.rawValue)" })
     }
+
+    func testAutoBlurStrings() throws {
+        try assertTranslated([
+            "annotation.autoBlur",
+            "annotation.autoBlur.scanning",
+            "annotation.autoBlur.usage",
+            "toast.autoBlurNone",
+            "toast.autoBlurOne",
+            "toast.autoBlurMany"
+        ])
+    }
 }
