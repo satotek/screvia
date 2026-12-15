@@ -88,4 +88,19 @@ final class LocalizationKeyTests: XCTestCase {
     func testMagnifierShapes() throws {
         try assertTranslated(MagnifierShape.allCases.map { "style.magnifierShape.\($0.rawValue)" })
     }
+
+    func testActionableToastStrings() throws {
+        try assertTranslated([
+            "toast.action.undo",
+            "toast.action.undo.accessibility",
+            "toast.action.edit",
+            "toast.action.edit.accessibility",
+            "toast.action.copyColorFormat.accessibility",
+            "toast.clipboardRestored",
+            "toast.colorFormat.hex",
+            "toast.colorFormat.css",
+            "toast.colorFormat.swift",
+            "textCapture.editHint"
+        ])
+    }
 }

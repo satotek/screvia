@@ -17,6 +17,11 @@ version cannot be released until its section is written.
   without a notch) with a pulsing indicator, the elapsed time and a stop
   button. It stays out of the recorded video and can be turned off under
   Settings → Capture.
+- Actionable toasts: copying recognised text offers Undo (to restore the
+  previous clipboard contents if nothing else has changed it) and Edit
+  (to open the text window and refine it), and copying a colour offers a
+  button to cycle between HEX, CSS and Swift formats in place. Hovering
+  an actionable toast keeps it on screen until the pointer leaves.
 
 ### Changed
 

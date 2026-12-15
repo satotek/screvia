@@ -117,10 +117,18 @@ nonisolated struct ImageStore {
         copyToClipboard(data: pngData, format: .png)
     }
 
-    func copyToClipboard(text: String) {
+    @discardableResult
+    func copyToClipboard(text: String) -> ClipboardUndo {
         let pasteboard = pasteboard
+        let snapshot = PasteboardSnapshot.capture(from: pasteboard)
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
+        return ClipboardUndo(snapshot: snapshot, expectedChangeCount: pasteboard.changeCount)
+    }
+
+    @discardableResult
+    func restoreClipboard(_ undo: ClipboardUndo) -> Bool {
+        undo.restore(to: pasteboard)
     }
 
     func copyToClipboard(data: Data, format: ImageFormat) {

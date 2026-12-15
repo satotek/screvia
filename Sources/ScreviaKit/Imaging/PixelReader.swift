@@ -279,3 +279,57 @@ nonisolated extension AnnotationColor {
         return (hue * 60, saturation, lightness)
     }
 }
+
+/// Cycles a copied colour through HEX -> CSS -> Swift -> HEX for the
+/// colour-copied toast action, reusing `ColorCodeFormat`'s formatter.
+nonisolated struct ColorFormatCycler: Equatable {
+    let color: AnnotationColor
+    private(set) var format: ColorCodeFormat
+
+    init(color: AnnotationColor, initialFormat: ColorCodeFormat = .hex) {
+        self.color = color
+        self.format = initialFormat
+    }
+
+    /// Variants in the same family (`hexWithoutHash`, `cssHSL`, `uiColor`)
+    /// advance to the next family's canonical format.
+    static func nextFormat(after format: ColorCodeFormat) -> ColorCodeFormat {
+        switch format {
+        case .hex, .hexWithoutHash:
+            return .cssRGB
+        case .cssRGB, .cssHSL:
+            return .swiftUI
+        case .swiftUI, .uiColor:
+            return .hex
+        }
+    }
+
+    static func shortLabelKey(for format: ColorCodeFormat) -> String {
+        switch format {
+        case .hex, .hexWithoutHash:
+            return "toast.colorFormat.hex"
+        case .cssRGB, .cssHSL:
+            return "toast.colorFormat.css"
+        case .swiftUI, .uiColor:
+            return "toast.colorFormat.swift"
+        }
+    }
+
+    var currentCode: String {
+        format.code(for: color)
+    }
+
+    var nextFormat: ColorCodeFormat {
+        Self.nextFormat(after: format)
+    }
+
+    var nextLabelKey: String {
+        Self.shortLabelKey(for: nextFormat)
+    }
+
+    @discardableResult
+    mutating func cycle() -> String {
+        format = nextFormat
+        return currentCode
+    }
+}

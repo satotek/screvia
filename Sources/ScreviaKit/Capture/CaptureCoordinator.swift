@@ -29,6 +29,7 @@ final class CaptureCoordinator: ObservableObject {
 
     private var areaSelectionController: AreaSelectionController?
     private var windowSelectionController: WindowSelectionController?
+    private var activeColorCycler: ColorFormatCycler?
 
     /// The last area chosen, for capturing the same area again. Kept for the
     /// session only: displays and their arrangement can change in between.
@@ -544,7 +545,7 @@ final class CaptureCoordinator: ObservableObject {
 
     private func showText(in image: NSImage) {
         textCaptureController.show(image: image) { [weak self] text in
-            self?.copyToClipboard(text: text)
+            self?.copyToClipboard(text: text, sourceImage: image)
         }
         guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
             textCaptureController.update(text: nil)
@@ -562,9 +563,78 @@ final class CaptureCoordinator: ObservableObject {
         }
     }
 
-    private func copyToClipboard(text: String) {
-        imageStore.copyToClipboard(text: text)
-        toastController.show(L10n.format("toast.textCopied", text.count), symbol: "text.viewfinder")
+    private func copyToClipboard(text: String, sourceImage: NSImage? = nil) {
+        let undo = imageStore.copyToClipboard(text: text)
+        let actions = [
+            ToastAction(
+                title: L10n.text("toast.action.undo"),
+                systemImage: "arrow.uturn.backward",
+                accessibilityLabel: L10n.text("toast.action.undo.accessibility"),
+                handler: { [weak self] in
+                    guard let self else {
+                        return
+                    }
+                    let restored = self.imageStore.restoreClipboard(undo)
+                    self.toastController.dismiss()
+                    if restored {
+                        Log.storage.info("Restored previous clipboard contents after text copy undo")
+                        self.toastController.announce(L10n.text("toast.clipboardRestored"))
+                    }
+                }
+            ),
+            ToastAction(
+                title: L10n.text("toast.action.edit"),
+                systemImage: "pencil",
+                accessibilityLabel: L10n.text("toast.action.edit.accessibility"),
+                handler: { [weak self] in
+                    guard let self else {
+                        return
+                    }
+                    self.toastController.dismiss()
+                    self.textCaptureController.show(image: sourceImage, text: text) { [weak self] editedText in
+                        self?.copyToClipboard(text: editedText, sourceImage: sourceImage)
+                    }
+                }
+            )
+        ]
+        toastController.show(
+            L10n.format("toast.textCopied", text.count),
+            symbol: "text.viewfinder",
+            actions: actions
+        )
+    }
+
+    private func copyColorToClipboard(_ color: AnnotationColor, format: ColorCodeFormat) {
+        let cycler = ColorFormatCycler(color: color, initialFormat: format)
+        activeColorCycler = cycler
+        let code = cycler.currentCode
+        imageStore.copyToClipboard(text: code)
+        toastController.show(
+            L10n.format("toast.colorCopied", code),
+            symbol: "eyedropper",
+            actions: [makeColorCycleAction(for: cycler)]
+        )
+    }
+
+    private func makeColorCycleAction(for cycler: ColorFormatCycler) -> ToastAction {
+        let nextName = L10n.text(cycler.nextLabelKey)
+        return ToastAction(
+            title: nextName,
+            systemImage: "arrow.triangle.2.circlepath",
+            accessibilityLabel: L10n.format("toast.action.copyColorFormat.accessibility", nextName),
+            handler: { [weak self] in
+                guard let self, var current = self.activeColorCycler else {
+                    return
+                }
+                let nextCode = current.cycle()
+                self.activeColorCycler = current
+                self.imageStore.copyToClipboard(text: nextCode)
+                self.toastController.update(
+                    L10n.format("toast.colorCopied", nextCode),
+                    actions: [self.makeColorCycleAction(for: current)]
+                )
+            }
+        )
     }
 
     /// Recognizes the text in `image` and puts it on the clipboard.
@@ -581,7 +651,7 @@ final class CaptureCoordinator: ObservableObject {
                 guard let self else {
                     return
                 }
-                self.copyToClipboard(text: text)
+                self.copyToClipboard(text: text, sourceImage: image)
             } catch {
                 ErrorPresenter.present(error)
             }
@@ -1095,9 +1165,8 @@ final class CaptureCoordinator: ObservableObject {
             onCopyText: { [weak self] annotatedImage in
                 self?.copyText(in: annotatedImage)
             },
-            onCopyColor: { [weak self] hex in
-                self?.imageStore.copyToClipboard(text: hex)
-                self?.toastController.show(L10n.format("toast.colorCopied", hex), symbol: "eyedropper")
+            onCopyColor: { [weak self] color, format in
+                self?.copyColorToClipboard(color, format: format)
             }
         )
     }
