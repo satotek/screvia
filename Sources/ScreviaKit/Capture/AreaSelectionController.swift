@@ -4,14 +4,20 @@ final class AreaSelectionController {
     private var windows: [SelectionWindow] = []
     private var completion: ((CGRect, NSScreen) -> Void)?
     private var onCancel: (() -> Void)?
+    private var snapEngine: ElementSnapEngine?
+    private var primaryScreenHeight: CGFloat = 0
 
-    /// `hint` is shown at the top of each screen. With
-    /// `selectsScreenOnClick`, a click without a drag selects the whole
-    /// screen it is on instead of cancelling. A screen with a still in
-    /// `stills` shows that still under the overlay instead of what is live
-    /// on it, so the selection is made on the screen as it was.
+    /// `hint` is shown at the top of each screen. With `snapsToElements`,
+    /// hovering highlights the UI element under the pointer (when Accessibility
+    /// is already granted; never prompts) so a click captures it and scrolling
+    /// walks to parent/child elements. With `selectsScreenOnClick`, a click
+    /// without a drag selects the whole screen it is on instead of cancelling
+    /// (and snapping stays off). A screen with a still in `stills` shows that
+    /// still under the overlay instead of what is live on it, so the selection
+    /// is made on the screen as it was.
     func start(
         showsLoupe: Bool = true,
+        snapsToElements: Bool = false,
         hint: String? = nil,
         selectsScreenOnClick: Bool = false,
         stills: [CGDirectDisplayID: CGImage] = [:],
@@ -25,11 +31,24 @@ final class AreaSelectionController {
 
         self.completion = completion
         self.onCancel = onCancel
+        primaryScreenHeight = NSScreen.screens.first(where: { $0.frame.origin == .zero })?.frame.height
+            ?? NSScreen.screens.first?.frame.height
+            ?? 0
+
+        // Never prompt for Accessibility during area selection; without trust,
+        // snapping stays silently off. Recordings use click-to-select-screen,
+        // so snapping is also disabled whenever `selectsScreenOnClick` is set.
+        let isSnappingActive = snapsToElements && !selectsScreenOnClick && ElementSnapEngine.isAvailable
+        snapEngine = isSnappingActive ? ElementSnapEngine() : nil
+        let resolvedHint = hint ?? (isSnappingActive ? L10n.text("selection.elementSnapHint") : nil)
+
+        var initialLookup: (point: CGPoint, screen: NSScreen, view: AreaSelectionView)?
 
         windows = NSScreen.screens.map { screen in
             let selectionView = AreaSelectionView(frame: NSRect(origin: .zero, size: screen.frame.size))
-            selectionView.hint = hint
+            selectionView.hint = resolvedHint
             selectionView.selectsScreenOnClick = selectsScreenOnClick
+            selectionView.setAccessibilityElement(false)
             let still = ScreenUtilities.displayID(for: screen).flatMap { stills[$0] }
             if let still, showsLoupe {
                 selectionView.loupe = SelectionLoupe(screenImage: still, screenSize: screen.frame.size)
@@ -37,7 +56,19 @@ final class AreaSelectionController {
             // So the crosshair and loupe show before the pointer first moves.
             let mouse = NSEvent.mouseLocation
             if screen.frame.contains(mouse) {
-                selectionView.showPointer(at: CGPoint(x: mouse.x - screen.frame.minX, y: mouse.y - screen.frame.minY))
+                let localPoint = CGPoint(x: mouse.x - screen.frame.minX, y: mouse.y - screen.frame.minY)
+                selectionView.showPointer(at: localPoint)
+                if isSnappingActive {
+                    initialLookup = (localPoint, screen, selectionView)
+                }
+            }
+            if isSnappingActive {
+                selectionView.onPointerMoved = { [weak self, weak selectionView] point in
+                    guard let self, let selectionView else {
+                        return
+                    }
+                    self.lookupElement(at: point, on: screen, in: selectionView)
+                }
             }
             selectionView.onSelection = { [weak self] selection in
                 self?.finish(selection: selection, on: screen)
@@ -59,6 +90,7 @@ final class AreaSelectionController {
             selectionWindow.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             selectionWindow.contentView = still.map { Self.frozenBackground($0, under: selectionView) } ?? selectionView
             selectionWindow.isReleasedWhenClosed = false
+            selectionWindow.setAccessibilityElement(false)
             // A panel's default; it would hide the overlay whenever Screvia
             // is not the active app, which is now most of the time.
             selectionWindow.hidesOnDeactivate = false
@@ -75,8 +107,33 @@ final class AreaSelectionController {
             activeWindow.makeKeyAndOrderFront(nil)
             activeWindow.makeFirstResponder(Self.selectionView(in: activeWindow))
         }
+        if let initialLookup {
+            lookupElement(at: initialLookup.point, on: initialLookup.screen, in: initialLookup.view)
+        }
         if showsLoupe {
             loadLoupes()
+        }
+    }
+
+    /// Queries the Accessibility element under `point` on `screen`.
+    ///
+    /// Note: `frozenBackground` displays a still taken before the overlay
+    /// appeared, whereas Accessibility reports live UI geometry. If an app's
+    /// live layout moved or an open menu dismissed since the still was captured,
+    /// we accept AX's live frame as-is — the highlight shows the exact area a
+    /// click would capture, and dragging always lets the user pick manually.
+    private func lookupElement(at point: CGPoint, on screen: NSScreen, in view: AreaSelectionView) {
+        for window in windows {
+            if let other = Self.selectionView(in: window), other !== view {
+                other.clearSnap()
+            }
+        }
+        snapEngine?.lookup(
+            viewPoint: point,
+            screenFrame: screen.frame,
+            primaryScreenHeight: primaryScreenHeight
+        ) { [weak view] candidates in
+            view?.updateSnapCandidates(candidates)
         }
     }
 
@@ -133,6 +190,8 @@ final class AreaSelectionController {
             return
         }
 
+        snapEngine?.invalidate()
+        snapEngine = nil
         windows.forEach { $0.orderOut(nil) }
         windows = []
         self.completion = nil
@@ -141,6 +200,8 @@ final class AreaSelectionController {
     }
 
     func cancel() {
+        snapEngine?.invalidate()
+        snapEngine = nil
         windows.forEach { $0.orderOut(nil) }
         windows = []
         completion = nil
@@ -158,6 +219,7 @@ private final class SelectionWindow: NSPanel {
 private final class AreaSelectionView: NSView {
     var onSelection: ((CGRect) -> Void)?
     var onCancel: (() -> Void)?
+    var onPointerMoved: ((CGPoint) -> Void)?
     var loupe: SelectionLoupe?
     var hint: String?
     var selectsScreenOnClick = false
@@ -165,6 +227,8 @@ private final class AreaSelectionView: NSView {
     private var startPoint: CGPoint?
     private var currentPoint: CGPoint?
     private var cursorPoint: CGPoint?
+    private var snapHierarchy = ElementSnapHierarchy()
+    private var scrollAccumulator = ScrollStepAccumulator()
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -176,11 +240,31 @@ private final class AreaSelectionView: NSView {
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(
             rect: bounds,
-            options: [.activeAlways, .mouseMoved, .inVisibleRect],
+            options: [.activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect],
             owner: self,
             userInfo: nil
         ))
         super.updateTrackingAreas()
+    }
+
+    func updateSnapCandidates(_ candidates: [ElementSnapCandidate]) {
+        guard startPoint == nil else {
+            return
+        }
+        let previous = snapHierarchy.currentFrame
+        snapHierarchy.update(candidates: candidates)
+        if snapHierarchy.currentFrame != previous {
+            needsDisplay = true
+        }
+    }
+
+    func clearSnap() {
+        guard snapHierarchy.currentFrame != nil else {
+            return
+        }
+        snapHierarchy.reset()
+        scrollAccumulator.reset()
+        needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -188,40 +272,76 @@ private final class AreaSelectionView: NSView {
 
         NSColor.black.withAlphaComponent(0.42).setFill()
         bounds.fill()
-        drawHint()
 
-        guard let selection = selectionRect else {
-            drawCrosshair(at: cursorPoint)
-            drawLoupe(selectionSize: nil)
+        if isDragging, let selection = selectionRect {
+            NSColor.clear.setFill()
+            NSGraphicsContext.current?.compositingOperation = .clear
+            selection.fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+
+            NSColor.white.setStroke()
+            let border = NSBezierPath(rect: selection)
+            border.lineWidth = 1.5
+            border.stroke()
+
+            drawSizeLabel(for: selection)
+            drawHint()
+            drawLoupe(selectionSize: selection.size)
             return
         }
 
+        if let snapped = snapHierarchy.currentFrame {
+            drawSnapHighlight(for: snapped)
+        }
+        drawHint()
+        drawCrosshair(at: cursorPoint)
+        drawLoupe(selectionSize: nil)
+    }
+
+    private func drawSnapHighlight(for rect: CGRect) {
+        let accent = NSColor(ScreviaTheme.accent)
+
         NSColor.clear.setFill()
         NSGraphicsContext.current?.compositingOperation = .clear
-        selection.fill()
+        rect.fill()
         NSGraphicsContext.current?.compositingOperation = .sourceOver
 
-        NSColor.white.setStroke()
-        let border = NSBezierPath(rect: selection)
+        accent.withAlphaComponent(0.16).setFill()
+        rect.fill()
+
+        accent.setStroke()
+        let border = NSBezierPath(rect: rect.insetBy(dx: 0.75, dy: 0.75))
         border.lineWidth = 1.5
         border.stroke()
 
+        drawSizeLabel(for: rect)
+    }
+
+    private func drawSizeLabel(for rect: CGRect) {
         let dimensions = L10n.format(
             "selection.size",
-            Int(selection.width.rounded()),
-            Int(selection.height.rounded())
+            Int(rect.width.rounded()),
+            Int(rect.height.rounded())
         )
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
-            .foregroundColor: NSColor.white
+            .foregroundColor: NSColor.white,
+            .shadow: Self.textShadow
         ]
         let labelSize = dimensions.size(withAttributes: attributes)
-        let labelOrigin = CGPoint(
-            x: selection.midX - labelSize.width / 2,
-            y: selection.maxY + 10 < bounds.maxY ? selection.maxY + 8 : selection.minY - labelSize.height - 8
+        let clampedX = min(
+            max(rect.midX - labelSize.width / 2, bounds.minX + 8),
+            max(bounds.minX + 8, bounds.maxX - labelSize.width - 8)
         )
-        dimensions.draw(at: labelOrigin, withAttributes: attributes)
-        drawLoupe(selectionSize: selection.size)
+        let labelY: CGFloat
+        if rect.maxY + labelSize.height + 10 < bounds.maxY {
+            labelY = rect.maxY + 8
+        } else if rect.minY - labelSize.height - 10 > bounds.minY {
+            labelY = rect.minY - labelSize.height - 8
+        } else {
+            labelY = rect.maxY - labelSize.height - 8
+        }
+        dimensions.draw(at: CGPoint(x: clampedX, y: labelY), withAttributes: attributes)
     }
 
     private func drawHint() {
@@ -230,10 +350,19 @@ private final class AreaSelectionView: NSView {
         }
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 13, weight: .medium),
-            .foregroundColor: NSColor.white.withAlphaComponent(0.92)
+            .foregroundColor: NSColor.white.withAlphaComponent(0.92),
+            .shadow: Self.textShadow
         ]
         let size = hint.size(withAttributes: attributes)
         hint.draw(at: CGPoint(x: bounds.midX - size.width / 2, y: bounds.maxY - 64), withAttributes: attributes)
+    }
+
+    private static var textShadow: NSShadow {
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.65)
+        shadow.shadowBlurRadius = 3
+        shadow.shadowOffset = NSSize(width: 0, height: -1)
+        return shadow
     }
 
     private func drawLoupe(selectionSize: CGSize?) {
@@ -262,9 +391,12 @@ private final class AreaSelectionView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         cursorPoint = point
         currentPoint = point
+        let dragged = isDragging
         guard let selection = selectionRect, selection.width > 2, selection.height > 2 else {
             if selectsScreenOnClick {
                 onSelection?(bounds)
+            } else if !dragged, let snapped = snapHierarchy.currentFrame, snapped.width > 2, snapped.height > 2 {
+                onSelection?(snapped)
             } else {
                 onCancel?()
             }
@@ -287,8 +419,62 @@ private final class AreaSelectionView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        cursorPoint = convert(event.locationInWindow, from: nil)
+        let point = convert(event.locationInWindow, from: nil)
+        cursorPoint = point
+        onPointerMoved?(point)
         needsDisplay = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        guard startPoint == nil else {
+            return
+        }
+        cursorPoint = nil
+        snapHierarchy.reset()
+        scrollAccumulator.reset()
+        needsDisplay = true
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        guard startPoint == nil, !snapHierarchy.candidates.isEmpty else {
+            return
+        }
+        if event.phase == .began || event.phase == .ended || event.phase == .cancelled {
+            scrollAccumulator.reset()
+        }
+        // Ignore inertial coasting after fingers lift so a flick does not zoom
+        // all the way to the outermost ancestor.
+        guard event.momentumPhase.isEmpty else {
+            return
+        }
+        let steps = scrollAccumulator.consume(
+            deltaY: event.scrollingDeltaY,
+            isPrecise: event.hasPreciseScrollingDeltas
+        )
+        guard steps != 0 else {
+            return
+        }
+
+        var changed = false
+        if steps > 0 {
+            for _ in 0..<steps {
+                changed = snapHierarchy.walkToParent() || changed
+            }
+        } else {
+            for _ in 0..<(-steps) {
+                changed = snapHierarchy.walkToChild() || changed
+            }
+        }
+        if changed {
+            needsDisplay = true
+        }
+    }
+
+    private var isDragging: Bool {
+        guard let selection = selectionRect else {
+            return false
+        }
+        return selection.width > 2 || selection.height > 2
     }
 
     private var selectionRect: CGRect? {

@@ -40,6 +40,7 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertEqual(settings.cornerRadius, 16)
         XCTAssertFalse(settings.shadowEnabled)
         XCTAssertTrue(settings.showsLoupe)
+        XCTAssertTrue(settings.snapToElements)
         XCTAssertFalse(settings.usesSystemAreaSelection)
     }
 
@@ -80,6 +81,7 @@ final class ScreviaSettingsTests: XCTestCase {
         settings.downscaleRetina = true
         settings.hideDesktopIcons = true
         settings.showsLoupe = false
+        settings.snapToElements = false
         settings.usesSystemAreaSelection = true
         settings.textJoinLines = true
         settings.textLanguage = .english
@@ -111,6 +113,7 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertTrue(reloaded.downscaleRetina)
         XCTAssertTrue(reloaded.hideDesktopIcons)
         XCTAssertFalse(reloaded.showsLoupe)
+        XCTAssertFalse(reloaded.snapToElements)
         XCTAssertTrue(reloaded.usesSystemAreaSelection)
         XCTAssertTrue(reloaded.textJoinLines)
         XCTAssertEqual(reloaded.textLanguage, .english)
@@ -222,6 +225,7 @@ final class ScreviaSettingsTests: XCTestCase {
         settings.saveToFile = false
         settings.historyLimit = 50
         settings.showsLoupe = false
+        settings.snapToElements = false
         settings.usesSystemAreaSelection = true
 
         settings.reset()
@@ -240,6 +244,7 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertEqual(settings.padding, 0)
         XCTAssertFalse(settings.shadowEnabled)
         XCTAssertTrue(settings.showsLoupe)
+        XCTAssertTrue(settings.snapToElements)
         XCTAssertFalse(settings.usesSystemAreaSelection)
     }
 

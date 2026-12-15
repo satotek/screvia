@@ -100,6 +100,7 @@ final class ScreviaSettings: ObservableObject {
         static let downscaleRetina = "downscaleRetina"
         static let hideDesktopIcons = "hideDesktopIcons"
         static let showsLoupe = "showsLoupe"
+        static let snapToElements = "snapToElements"
         static let usesSystemAreaSelection = "usesSystemAreaSelection"
         static let textJoinLines = "textJoinLines"
         static let textLanguage = "textLanguage"
@@ -223,6 +224,12 @@ final class ScreviaSettings: ObservableObject {
         didSet { defaults.set(showsLoupe, forKey: Key.showsLoupe) }
     }
 
+    /// Highlights the UI element under the pointer while choosing an area so
+    /// a click captures it without dragging. Needs Accessibility access.
+    @Published var snapToElements: Bool {
+        didSet { defaults.set(snapToElements, forKey: Key.snapToElements) }
+    }
+
     /// Leaves choosing the area of an area capture to macOS's own
     /// screenshot tool, which can take it without closing open menus.
     @Published var usesSystemAreaSelection: Bool {
@@ -279,6 +286,7 @@ final class ScreviaSettings: ObservableObject {
         downscaleRetina = defaults.object(forKey: Key.downscaleRetina) as? Bool ?? false
         hideDesktopIcons = defaults.object(forKey: Key.hideDesktopIcons) as? Bool ?? false
         showsLoupe = defaults.object(forKey: Key.showsLoupe) as? Bool ?? true
+        snapToElements = defaults.object(forKey: Key.snapToElements) as? Bool ?? true
         usesSystemAreaSelection = defaults.object(forKey: Key.usesSystemAreaSelection) as? Bool ?? false
         textJoinLines = defaults.object(forKey: Key.textJoinLines) as? Bool ?? false
         textLanguage = TextLanguage(rawValue: defaults.string(forKey: Key.textLanguage) ?? "") ?? .automatic
@@ -333,6 +341,7 @@ final class ScreviaSettings: ObservableObject {
         downscaleRetina = false
         hideDesktopIcons = false
         showsLoupe = true
+        snapToElements = true
         usesSystemAreaSelection = false
         textJoinLines = false
         textLanguage = .automatic

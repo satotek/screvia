@@ -88,4 +88,12 @@ final class LocalizationKeyTests: XCTestCase {
     func testMagnifierShapes() throws {
         try assertTranslated(MagnifierShape.allCases.map { "style.magnifierShape.\($0.rawValue)" })
     }
+
+    func testElementSnappingStrings() throws {
+        try assertTranslated([
+            "preferences.snapToElements",
+            "preferences.snapToElementsHint",
+            "selection.elementSnapHint"
+        ])
+    }
 }

@@ -6,6 +6,14 @@ version cannot be released until its section is written.
 
 ## [Unreleased]
 
+### Added
+
+- UI-element snapping while choosing an area for still captures. Hovering
+  highlights buttons, sidebars, panels and other controls under the pointer
+  so a plain click captures them, and scrolling widens to parent containers
+  or narrows back down. Dragging works as before. Requires Accessibility
+  access and can be toggled under Settings → Capture.
+
 ## [0.6.0] - 2026-10-25
 
 ### Added
