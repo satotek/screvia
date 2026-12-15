@@ -37,7 +37,8 @@ version cannot be released until its section is written.
 
 ### Changed
 
-- A new app icon: two overlapping glass sheets on a dark plate.
+- A new app icon: two overlapping glass sheets on a dark plate, with the
+  menu bar icon redrawn to match.
 
 ## [0.6.0] - 2026-10-25
 

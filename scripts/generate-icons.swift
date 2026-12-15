@@ -62,8 +62,7 @@ func drawLayers(_ c: CGContext) {
     c.fillPath()
 }
 
-/// D, the one shipped: the app icon's brackets around its arrow, so the
-/// menu bar and the Dock show the same mark.
+/// D: the earlier app icon's brackets around its arrow.
 func drawBracketsArrow(_ c: CGContext) {
     c.setLineWidth(stroke)
     c.setLineCap(.round)
@@ -102,7 +101,24 @@ func drawBracketsArrow(_ c: CGContext) {
     c.fillPath()
 }
 
+/// E, the one shipped: the app icon's two overlapping sheets, with the
+/// coral dot where they meet punched out of the front sheet, so the menu
+/// bar and the Dock show the same mark. A template image has one colour,
+/// so the back sheet is lighter instead of blue.
+func drawSheets(_ c: CGContext) {
+    c.setFillColor(NSColor.black.withAlphaComponent(0.42).cgColor)
+    c.addPath(roundedPath(CGRect(x: 1.8, y: 5.4, width: 10.8, height: 10.8), 3))
+    c.fillPath()
+
+    // Even-odd fill leaves the dot as a hole in the front sheet.
+    c.setFillColor(NSColor.black.cgColor)
+    c.addPath(roundedPath(CGRect(x: 5.4, y: 1.8, width: 10.8, height: 10.8), 3))
+    c.addEllipse(in: CGRect(x: 9 - 1.8, y: 9 - 1.8, width: 3.6, height: 3.6))
+    c.fillPath(using: .evenOdd)
+}
+
 let designs: [(String, (CGContext) -> Void)] = [
+    ("sheets", drawSheets),
     ("brackets-arrow", drawBracketsArrow),
     ("brackets", drawBrackets),
     ("region", drawRegion),
