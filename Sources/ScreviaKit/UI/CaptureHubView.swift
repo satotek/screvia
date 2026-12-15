@@ -53,9 +53,20 @@ struct CaptureHubView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "viewfinder")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(ScreviaTheme.accent)
+            // The same mark as the menu bar, so the hub is recognisably
+            // Screvia's and not a generic capture symbol.
+            Group {
+                if let mark = ScreviaMark.image() {
+                    Image(nsImage: mark)
+                        .renderingMode(.template)
+                        .resizable()
+                        .frame(width: 15, height: 15)
+                } else {
+                    Image(systemName: "viewfinder")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+            }
+            .foregroundStyle(ScreviaTheme.accent)
 
             Text("Screvia")
                 .font(.system(size: 13, weight: .semibold))

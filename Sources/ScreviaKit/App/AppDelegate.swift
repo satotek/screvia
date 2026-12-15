@@ -25,7 +25,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = makeMainMenu()
 
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = Self.menuBarImage()
+        statusItem.button?.image = ScreviaMark.image()
         statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggleCaptureHub)
@@ -60,33 +60,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             ScreenRecordingPermission.request()
             windowsCoordinator.openPermissionOnboarding()
         }
-    }
-
-    /// The status bar glyph.
-    ///
-    /// A vector PDF rather than an SF Symbol, so the menu bar carries Screvia's
-    /// own mark instead of one shared with every other capture tool. Template
-    /// mode has to be set explicitly here — SF Symbols get it for free, bundled
-    /// images do not, and without it the glyph goes solid black in dark mode.
-    private static func menuBarImage() -> NSImage? {
-        // Deliberately not Bundle.module: SwiftPM's generated accessor calls
-        // fatalError when the resource bundle is missing, which would turn a
-        // missing icon into a launch crash. ScreviaBundle finds the bundle
-        // and asks it for the file, rather than guessing a path inside it:
-        // the bundle keeps its files in Contents/Resources, and a guessed
-        // path without Contents left the menu bar on the fallback symbol.
-        if let url = ScreviaBundle.resources.url(forResource: "MenuBarIcon", withExtension: "pdf"),
-           let image = NSImage(contentsOf: url) {
-            image.isTemplate = true
-            image.accessibilityDescription = "Screvia"
-            return image
-        }
-
-        Log.ui.error("MenuBarIcon.pdf missing from the bundle; falling back to an SF Symbol")
-        return NSImage(
-            systemSymbolName: "camera.viewfinder",
-            accessibilityDescription: "Screvia"
-        )
     }
 
     /// Finder's Open With, and files dropped on the app in the Finder.
@@ -300,7 +273,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         guard let start else {
-            button.image = Self.menuBarImage()
+            button.image = ScreviaMark.image()
             button.attributedTitle = NSAttributedString()
             button.imagePosition = .imageOnly
             button.toolTip = nil

@@ -359,11 +359,20 @@ struct AnnotationCanvas: View {
         imageRect: CGRect
     ) {
         if !annotation.tool.isLine {
-            let outline = AnnotationSpace.rect(annotation.bounds, in: imageRect).insetBy(dx: -3, dy: -3)
+            let outline = Path(AnnotationSpace.rect(annotation.bounds, in: imageRect).insetBy(dx: -3, dy: -3))
+            // A blur or pixelate area is hard to make out on a busy capture,
+            // so it gets a tint marking what was hidden, which Auto Blur
+            // relies on to show its finds.
+            if annotation.tool == .blur || annotation.tool == .pixelate {
+                context.fill(outline, with: .color(ScreviaTheme.accent.opacity(0.16)))
+            }
+            // A white halo under the accent line keeps the outline visible
+            // on dark and light content alike.
+            context.stroke(outline, with: .color(.white.opacity(0.85)), lineWidth: 3.5)
             context.stroke(
-                Path(outline),
-                with: .color(.accentColor),
-                style: StrokeStyle(lineWidth: 1, dash: [4, 3])
+                outline,
+                with: .color(ScreviaTheme.accent),
+                style: StrokeStyle(lineWidth: 1.75, dash: [5, 3])
             )
         }
 
