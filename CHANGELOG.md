@@ -13,6 +13,10 @@ version cannot be released until its section is written.
   the list. The Accessibility guide goes away by itself once the switch is
   on; the Screen Recording one offers to restart Screvia.
 
+### Changed
+
+- A new app icon: two overlapping glass sheets on a dark plate.
+
 ## [0.6.0] - 2026-10-25
 
 ### Added

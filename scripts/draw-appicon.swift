@@ -8,10 +8,13 @@
 // App/AppIcon.icns. Each size is drawn from the vector shapes rather than
 // scaled down from the master, so the small sizes stay sharp.
 //
-// The icon: capture brackets (taking the shot) around an arrow (marking it
-// up), in the app's accent blue and signal coral. A number badge was tried
-// instead of the arrow and dropped: on macOS a coloured circle with a digit
-// on an app icon reads as an unread count.
+// The icon: two overlapping glass sheets on an ink plate, with a coral dot
+// where they meet. The sheets stand for what Screvia keeps on top of other
+// windows — pinned captures, a scrolling capture stitched from pieces — and
+// the bright overlap is the part being captured. It replaced capture brackets
+// around an arrow, which read as any screenshot tool. A number badge was
+// tried as the dot and dropped: on macOS a coloured circle with a digit on
+// an app icon reads as an unread count.
 
 import AppKit
 import CoreGraphics
@@ -27,83 +30,140 @@ func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor 
     CGColor(srgbRed: r, green: g, blue: b, alpha: a)
 }
 
-// ScreviaTheme.accent and ScreviaTheme.signal.
+// ScreviaTheme.accent, .signal, .mint and .ink.
 let accent = rgb(0.26, 0.56, 0.98)
 let coral = rgb(1.0, 0.43, 0.28)
+let mint = rgb(0.35, 0.84, 0.66)
+let ink = rgb(0.075, 0.09, 0.13)
+
+let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+
+func gradient(_ colors: [CGColor]) -> CGGradient {
+    CGGradient(colorsSpace: sRGB, colors: colors as CFArray, locations: nil)!
+}
+
+func roundedRect(_ rect: CGRect, _ radius: CGFloat) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+}
 
 func drawBody(_ c: CGContext) {
-    let path = CGPath(roundedRect: body, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
+    let path = roundedRect(body, cornerRadius)
 
     // The grid allows for a drop shadow inside the transparent margin.
     c.saveGState()
     c.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: rgb(0, 0, 0, 0.3))
     c.addPath(path)
-    c.setFillColor(rgb(0.86, 0.91, 0.99))
+    c.setFillColor(ink)
     c.fillPath()
     c.restoreGState()
 
     c.saveGState()
     c.addPath(path)
     c.clip()
-    let gradient = CGGradient(
-        colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-        colors: [rgb(0.98, 0.99, 1.0), rgb(0.86, 0.91, 0.99)] as CFArray,
-        locations: [0, 1]
-    )!
-    c.drawLinearGradient(gradient, start: CGPoint(x: 0, y: body.maxY), end: CGPoint(x: 0, y: body.minY), options: [])
-    // A faint rim keeps the light body distinct on a light Dock.
+    c.drawLinearGradient(
+        gradient([rgb(0.16, 0.19, 0.26), ink]),
+        start: CGPoint(x: 0, y: body.maxY),
+        end: CGPoint(x: 0, y: body.minY),
+        options: []
+    )
+    // A blue glow behind the sheets, so the dark plate is not flat.
+    c.drawRadialGradient(
+        gradient([rgb(0.26, 0.56, 0.98, 0.32), rgb(0.26, 0.56, 0.98, 0)]),
+        startCenter: CGPoint(x: 512, y: 540), startRadius: 0,
+        endCenter: CGPoint(x: 512, y: 540), endRadius: 420,
+        options: []
+    )
+    // A faint rim keeps the dark body distinct on a dark Dock.
     c.addPath(path)
-    c.setStrokeColor(rgb(0, 0, 0, 0.08))
+    c.setStrokeColor(rgb(1, 1, 1, 0.12))
     c.setLineWidth(4)
     c.strokePath()
     c.restoreGState()
 }
 
-func drawBrackets(_ c: CGContext) {
-    let rect = CGRect(x: 236, y: 236, width: 552, height: 552)
-    let arm: CGFloat = 150
-    c.setStrokeColor(accent)
-    c.setLineWidth(58)
-    c.setLineCap(.round)
-    c.setLineJoin(.round)
-    let (left, right, bottom, top) = (rect.minX, rect.maxX, rect.minY, rect.maxY)
-    for (a, corner, b) in [
-        (CGPoint(x: left, y: top - arm), CGPoint(x: left, y: top), CGPoint(x: left + arm, y: top)),
-        (CGPoint(x: right - arm, y: top), CGPoint(x: right, y: top), CGPoint(x: right, y: top - arm)),
-        (CGPoint(x: right, y: bottom + arm), CGPoint(x: right, y: bottom), CGPoint(x: right - arm, y: bottom)),
-        (CGPoint(x: left + arm, y: bottom), CGPoint(x: left, y: bottom), CGPoint(x: left, y: bottom + arm))
-    ] {
-        c.move(to: a)
-        c.addLine(to: corner)
-        c.addLine(to: b)
-    }
-    c.strokePath()
+let sheetRadius: CGFloat = 84
+let backSheet = CGRect(x: 236, y: 418, width: 370, height: 370)
+let frontSheet = CGRect(x: 418, y: 236, width: 370, height: 370)
+
+/// One translucent sheet: a tint that lightens toward the top, as glass lit
+/// from above does, and a bright rim.
+func drawSheet(_ c: CGContext, _ rect: CGRect, top: CGColor, bottom: CGColor) {
+    let path = roundedRect(rect, sheetRadius)
+
+    c.saveGState()
+    c.setShadow(offset: CGSize(width: 0, height: -14), blur: 36, color: rgb(0, 0, 0, 0.35))
+    c.addPath(path)
+    c.setFillColor(bottom)
+    c.fillPath()
+    c.restoreGState()
+
+    c.saveGState()
+    c.addPath(path)
+    c.clip()
+    c.clear(rect)
+    c.drawLinearGradient(
+        gradient([top, bottom]),
+        start: CGPoint(x: 0, y: rect.maxY),
+        end: CGPoint(x: 0, y: rect.minY),
+        options: []
+    )
+    c.restoreGState()
 }
 
-func drawArrow(_ c: CGContext) {
-    let from = CGPoint(x: 380, y: 380)
-    let to = CGPoint(x: 640, y: 640)
-    let width: CGFloat = 70
-    let head: CGFloat = 190
-    let angle = atan2(to.y - from.y, to.x - from.x)
-
-    // The shaft stops inside the head, so its round cap never shows past it.
-    c.setStrokeColor(coral)
-    c.setLineWidth(width)
-    c.setLineCap(.round)
-    c.move(to: from)
-    c.addLine(to: CGPoint(x: to.x - cos(angle) * head * 0.8, y: to.y - sin(angle) * head * 0.8))
+func drawRim(_ c: CGContext, _ rect: CGRect) {
+    c.saveGState()
+    c.addPath(roundedRect(rect.insetBy(dx: 3, dy: 3), sheetRadius - 3))
+    c.setStrokeColor(rgb(1, 1, 1, 0.45))
+    c.setLineWidth(6)
     c.strokePath()
+    c.restoreGState()
+}
 
-    // Stroked as well as filled, to round the head's corners.
+func drawSheets(_ c: CGContext) {
+    // Drawn into a layer so the front sheet's translucency mixes with the
+    // back sheet only, not with the ink plate behind both.
+    c.beginTransparencyLayer(auxiliaryInfo: nil)
+    drawSheet(c, backSheet, top: rgb(0.45, 0.70, 1.0, 0.95), bottom: rgb(0.20, 0.47, 0.92, 0.95))
+    drawSheet(c, frontSheet, top: rgb(0.55, 0.93, 0.78, 0.86), bottom: rgb(0.24, 0.74, 0.56, 0.86))
+
+    // The overlap, frosted brighter than either sheet: the captured area.
+    c.saveGState()
+    c.addPath(roundedRect(backSheet, sheetRadius))
+    c.clip()
+    c.addPath(roundedRect(frontSheet, sheetRadius))
+    c.clip()
+    c.setFillColor(rgb(1, 1, 1, 0.38))
+    c.fill(backSheet.intersection(frontSheet))
+    c.restoreGState()
+    c.endTransparencyLayer()
+
+    drawRim(c, backSheet)
+    drawRim(c, frontSheet)
+}
+
+func drawDot(_ c: CGContext) {
+    let center = CGPoint(x: 512, y: 512)
+    let radius: CGFloat = 40
+
+    c.saveGState()
+    c.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: rgb(0.6, 0.15, 0.05, 0.5))
+    c.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
     c.setFillColor(coral)
-    c.setLineWidth(width * 0.35)
-    c.setLineJoin(.round)
-    c.move(to: to)
-    c.addLine(to: CGPoint(x: to.x - cos(angle - 0.5) * head, y: to.y - sin(angle - 0.5) * head))
-    c.addLine(to: CGPoint(x: to.x - cos(angle + 0.5) * head, y: to.y - sin(angle + 0.5) * head))
-    c.closePath()
-    c.drawPath(using: .fillStroke)
+    c.fillPath()
+    c.restoreGState()
+
+    // A highlight off-centre toward the top gives the dot its bead shape.
+    c.saveGState()
+    c.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+    c.clip()
+    let highlight = CGPoint(x: center.x - radius * 0.3, y: center.y + radius * 0.4)
+    c.drawRadialGradient(
+        gradient([rgb(1, 0.78, 0.68, 0.95), rgb(1, 0.43, 0.28, 0)]),
+        startCenter: highlight, startRadius: 0,
+        endCenter: highlight, endRadius: radius * 1.1,
+        options: []
+    )
+    c.restoreGState()
 }
 
 func render(pixels: Int) -> CGImage {
@@ -114,8 +174,8 @@ func render(pixels: Int) -> CGImage {
     )!
     c.scaleBy(x: CGFloat(pixels) / canvas, y: CGFloat(pixels) / canvas)
     drawBody(c)
-    drawBrackets(c)
-    drawArrow(c)
+    drawSheets(c)
+    drawDot(c)
     return c.makeImage()!
 }
 
