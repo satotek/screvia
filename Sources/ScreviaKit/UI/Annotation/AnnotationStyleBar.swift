@@ -7,7 +7,9 @@ import SwiftUI
 struct AnnotationStyleBar: View {
     let style: AnnotationStyle
     let tool: AnnotationTool
+    var isAutoBlurring = false
     let onChange: (@escaping (inout AnnotationStyle) -> Void) -> Void
+    var onAutoBlur: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -116,6 +118,24 @@ struct AnnotationStyleBar: View {
                 Text(L10n.text("annotation.magnifierHint"))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+            }
+
+            if tool == .blur, let onAutoBlur {
+                Button {
+                    onAutoBlur()
+                } label: {
+                    if isAutoBlurring {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text(L10n.text("annotation.autoBlur.scanning"))
+                        }
+                    } else {
+                        Label(L10n.text("annotation.autoBlur"), systemImage: "wand.and.sparkles")
+                    }
+                }
+                .disabled(isAutoBlurring)
+                .help("\(L10n.text("annotation.autoBlur"))  ⇧⌘B\n\(L10n.text("annotation.autoBlur.usage"))")
             }
         }
         .font(.callout)

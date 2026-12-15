@@ -1167,6 +1167,9 @@ final class CaptureCoordinator: ObservableObject {
             },
             onCopyColor: { [weak self] color, format in
                 self?.copyColorToClipboard(color, format: format)
+            },
+            onNotice: { [weak self] message, symbol in
+                self?.toastController.show(message, symbol: symbol)
             }
         )
     }

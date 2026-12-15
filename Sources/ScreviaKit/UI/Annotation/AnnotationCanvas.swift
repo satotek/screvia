@@ -11,7 +11,7 @@ struct AnnotationCanvas: View {
     /// The style new annotations get.
     let style: AnnotationStyle
     @Binding var document: AnnotationDocument
-    @Binding var selection: Annotation.ID?
+    @Binding var selection: Set<Annotation.ID>
     @Binding var zoomScale: CGFloat
     /// Set while a text field is open, so the editor can keep shortcuts such
     /// as Delete away from it.
@@ -37,10 +37,11 @@ struct AnnotationCanvas: View {
         case drawing(start: CGPoint, end: CGPoint)
         case sketching(points: [CGPoint])
         case cropping(start: CGPoint, end: CGPoint)
-        /// `original` is the annotation as the drag found it; every update is
-        /// computed from it, not from the previous frame, so rounding never
-        /// accumulates. `before` is the undo snapshot.
-        case moving(original: Annotation, before: AnnotationDocument)
+        /// `originals` are the annotations as the drag found them; every update
+        /// is computed from them, not from the previous frame, so rounding
+        /// never accumulates. `clickedID` narrows a multi-selection if the
+        /// user clicked without dragging. `before` is the undo snapshot.
+        case moving(originals: [Annotation], clickedID: Annotation.ID, before: AnnotationDocument)
         case resizing(original: Annotation, handle: AnnotationHandle, before: AnnotationDocument)
         /// Moving what a magnifier enlarges, not the magnifier.
         case aiming(original: Annotation, before: AnnotationDocument)
@@ -77,8 +78,15 @@ struct AnnotationCanvas: View {
         document.annotations
     }
 
-    private var selectedAnnotation: Annotation? {
-        selection.flatMap { id in annotations.first { $0.id == id } }
+    private var selectedAnnotations: [Annotation] {
+        annotations.filter { selection.contains($0.id) }
+    }
+
+    private var singleSelectedAnnotation: Annotation? {
+        guard selection.count == 1, let id = selection.first else {
+            return nil
+        }
+        return annotations.first { $0.id == id }
     }
 
     var body: some View {
@@ -295,8 +303,11 @@ struct AnnotationCanvas: View {
             )
         }
 
-        if editingTextID == nil, selectedTool != .liveText, let selectedAnnotation {
-            drawSelection(of: selectedAnnotation, in: &context, imageRect: imageRect)
+        if editingTextID == nil, selectedTool != .liveText, !selection.isEmpty {
+            let showHandles = selection.count == 1
+            for annotation in selectedAnnotations {
+                drawSelection(of: annotation, showHandles: showHandles, in: &context, imageRect: imageRect)
+            }
         }
     }
 
@@ -341,7 +352,12 @@ struct AnnotationCanvas: View {
         )
     }
 
-    private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext, imageRect: CGRect) {
+    private func drawSelection(
+        of annotation: Annotation,
+        showHandles: Bool,
+        in context: inout GraphicsContext,
+        imageRect: CGRect
+    ) {
         if !annotation.tool.isLine {
             let outline = AnnotationSpace.rect(annotation.bounds, in: imageRect).insetBy(dx: -3, dy: -3)
             context.stroke(
@@ -349,6 +365,10 @@ struct AnnotationCanvas: View {
                 with: .color(.accentColor),
                 style: StrokeStyle(lineWidth: 1, dash: [4, 3])
             )
+        }
+
+        guard showHandles else {
+            return
         }
 
         for handle in annotation.handles {
@@ -383,9 +403,9 @@ struct AnnotationCanvas: View {
             return
         }
 
-        if let selectedAnnotation,
-           let handle = selectedAnnotation.handle(at: point, in: imageRect, radius: Self.handleHitRadius) {
-            dragAction = .resizing(original: selectedAnnotation, handle: handle, before: document)
+        if let singleSelectedAnnotation,
+           let handle = singleSelectedAnnotation.handle(at: point, in: imageRect, radius: Self.handleHitRadius) {
+            dragAction = .resizing(original: singleSelectedAnnotation, handle: handle, before: document)
             return
         }
 
@@ -397,7 +417,7 @@ struct AnnotationCanvas: View {
             : nil
 
         if let magnifier = magnifierToAim(at: point, hit: hit, imageRect: imageRect) {
-            selection = magnifier.id
+            selection = [magnifier.id]
             dragAction = .aiming(original: magnifier, before: document)
             return
         }
@@ -405,28 +425,44 @@ struct AnnotationCanvas: View {
 
         switch selectedTool {
         case .select:
-            selection = hit?.id
-            dragAction = hit.map { .moving(original: $0, before: document) } ?? .idle
+            if let hit {
+                if NSEvent.modifierFlags.contains(.shift) {
+                    if selection.contains(hit.id) {
+                        selection.remove(hit.id)
+                    } else {
+                        selection.insert(hit.id)
+                    }
+                    dragAction = .idle
+                } else if selection.contains(hit.id), selection.count > 1 {
+                    dragAction = .moving(originals: selectedAnnotations, clickedID: hit.id, before: document)
+                } else {
+                    selection = [hit.id]
+                    dragAction = .moving(originals: [hit], clickedID: hit.id, before: document)
+                }
+            } else {
+                selection = []
+                dragAction = .idle
+            }
         case .text where hit?.tool == .text, .balloon where hit?.tool == .balloon:
             if let hit {
                 beginTextEditing(existing: hit)
             }
             dragAction = .idle
         case .crop:
-            selection = nil
+            selection = []
             dragAction = .cropping(start: start, end: start)
         default:
             // As in ShareX, any tool picks up an annotation it lands on, so
             // one just drawn can be adjusted without switching tools; empty
             // space is where drawing starts.
             if let hit {
-                selection = hit.id
-                dragAction = .moving(original: hit, before: document)
+                selection = [hit.id]
+                dragAction = .moving(originals: [hit], clickedID: hit.id, before: document)
             } else if selectedTool == .freehand {
-                selection = nil
+                selection = []
                 dragAction = .sketching(points: [start])
             } else {
-                selection = nil
+                selection = []
                 dragAction = .drawing(start: start, end: start)
             }
         }
@@ -449,14 +485,18 @@ struct AnnotationCanvas: View {
             if hypot(next.x - last.x, next.y - last.y) >= Self.sketchSpacing {
                 dragAction = .sketching(points: points + [point])
             }
-        case let .moving(original, _):
-            replace(original.moved(
-                by: CGVector(
-                    dx: value.translation.width / imageRect.width,
-                    dy: value.translation.height / imageRect.height
-                ),
-                within: document.crop
-            ))
+        case let .moving(originals, _, _):
+            guard let first = originals.first else {
+                break
+            }
+            let groupBounds = originals.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
+            let rawDX = value.translation.width / imageRect.width
+            let rawDY = value.translation.height / imageRect.height
+            let dx = min(max(rawDX, min(document.crop.minX - groupBounds.minX, 0)), max(document.crop.maxX - groupBounds.maxX, 0))
+            let dy = min(max(rawDY, min(document.crop.minY - groupBounds.minY, 0)), max(document.crop.maxY - groupBounds.maxY, 0))
+            for original in originals {
+                replace(original.moved(by: CGVector(dx: dx, dy: dy), within: document.crop))
+            }
         case let .resizing(original, handle, _):
             var resized = original.resized(handle, to: point, within: document.crop)
             if original.tool == .image, let anchor = original.anchor(opposite: handle) {
@@ -489,7 +529,7 @@ struct AnnotationCanvas: View {
     /// selected magnifier counts with any tool, so one just drawn can be
     /// aimed straight away; others need the select tool, as moving does.
     private func magnifierToAim(at point: CGPoint, hit: Annotation?, imageRect: CGRect) -> Annotation? {
-        let candidates = [selectedAnnotation, selectedTool == .select ? hit : nil]
+        let candidates = [singleSelectedAnnotation, selectedTool == .select ? hit : nil]
             .compactMap { $0 }
             .filter { $0.tool == .magnifier }
         return candidates.first { magnifier in
@@ -524,13 +564,20 @@ struct AnnotationCanvas: View {
             }
             let before = document
             document.crop = crop
-            selection = nil
+            selection = []
             onRecordUndo(before)
-        case let .moving(original, before):
-            recolorEraser(original.id)
+        case let .moving(originals, clickedID, before):
+            for original in originals {
+                recolorEraser(original.id)
+            }
             if document != before {
                 onRecordUndo(before)
-            } else if original.tool.hasText, isDoubleClick(on: original.id) {
+            } else if originals.count > 1 {
+                // Clicking one item in a multi-selection without dragging
+                // narrows the selection to that item so it can be deleted or
+                // adjusted on its own.
+                selection = [clickedID]
+            } else if let original = originals.first, original.tool.hasText, isDoubleClick(on: original.id) {
                 beginTextEditing(existing: original)
             }
             refreshFilteredRegions()
@@ -606,7 +653,7 @@ struct AnnotationCanvas: View {
     private func add(_ annotation: Annotation) {
         let before = document
         document.annotations.append(annotation)
-        selection = annotation.id
+        selection = [annotation.id]
         onRecordUndo(before)
     }
 
@@ -674,13 +721,13 @@ struct AnnotationCanvas: View {
             imageSize: imageSize
         )
         document.annotations.append(annotation)
-        selection = annotation.id
+        selection = [annotation.id]
         editingTextID = annotation.id
     }
 
     private func beginTextEditing(existing annotation: Annotation) {
         documentBeforeTextEditing = document
-        selection = annotation.id
+        selection = [annotation.id]
         editingTextID = annotation.id
     }
 
@@ -719,7 +766,7 @@ struct AnnotationCanvas: View {
         let value = (annotations[index].text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty {
             document.annotations.remove(at: index)
-            selection = nil
+            selection = []
         } else {
             document.annotations[index].text = value
             document.annotations[index] = AnnotationRenderer.fitted(document.annotations[index], imageSize: imageSize)
@@ -734,9 +781,8 @@ struct AnnotationCanvas: View {
         if let before = documentBeforeTextEditing {
             document = before
         }
-        if let selection, !annotations.contains(where: { $0.id == selection }) {
-            self.selection = nil
-        }
+        let valid = Set(annotations.map(\.id))
+        selection.formIntersection(valid)
         editingTextID = nil
         documentBeforeTextEditing = nil
     }

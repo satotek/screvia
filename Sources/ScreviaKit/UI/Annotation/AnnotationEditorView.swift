@@ -21,13 +21,19 @@ struct AnnotationEditorView: View {
     let onReadClipboardImage: () -> NSImage?
     /// Asks for an image file and hands it over, for Insert Image.
     let onChooseImage: (@escaping (NSImage) -> Void) -> Void
+    /// Finds sensitive regions on-device for Auto Blur.
+    let onDetectSensitiveRegions: (CGImage) async throws -> [SensitiveRegion]
+    /// Shows a brief toast notice (message, SF Symbol name).
+    let onNotice: (String, String) -> Void
+    /// Presents an error that happened during an asynchronous editor action.
+    let onError: (any Error) -> Void
 
     @State private var selectedTool: AnnotationTool = .rectangle
     @State private var document: AnnotationDocument
     @State private var undoStack: [AnnotationDocument] = []
     @State private var redoStack: [AnnotationDocument] = []
     @State private var zoomScale: CGFloat = 1
-    @State private var selection: Annotation.ID?
+    @State private var selection: Set<Annotation.ID> = []
     @State private var style: AnnotationStyle
     @State private var isEditingText = false
     /// The image turned as the document says, which is what is shown,
@@ -38,6 +44,8 @@ struct AnnotationEditorView: View {
     /// The colour under the pointer, while it is over the image.
     @State private var hoverColor: AnnotationColor?
     @State private var colorFormat: ColorCodeFormat
+    @State private var isAutoBlurring = false
+    @State private var autoBlurTask: Task<Void, Never>?
 
     init(
         image: NSImage,
@@ -54,7 +62,12 @@ struct AnnotationEditorView: View {
         onCopyText: @escaping (NSImage) -> Void,
         onCopyColor: @escaping (AnnotationColor, ColorCodeFormat) -> Void,
         onReadClipboardImage: @escaping () -> NSImage? = { nil },
-        onChooseImage: @escaping (@escaping (NSImage) -> Void) -> Void = { _ in }
+        onChooseImage: @escaping (@escaping (NSImage) -> Void) -> Void = { _ in },
+        onDetectSensitiveRegions: @escaping (CGImage) async throws -> [SensitiveRegion] = {
+            try await SensitiveRegionDetector.detect(in: $0)
+        },
+        onNotice: @escaping (String, String) -> Void = { _, _ in },
+        onError: @escaping (any Error) -> Void = { _ in }
     ) {
         self.image = image
         self.previewImage = previewImage
@@ -70,13 +83,19 @@ struct AnnotationEditorView: View {
         self.onCopyColor = onCopyColor
         self.onReadClipboardImage = onReadClipboardImage
         self.onChooseImage = onChooseImage
+        self.onDetectSensitiveRegions = onDetectSensitiveRegions
+        self.onNotice = onNotice
+        self.onError = onError
         _shown = State(initialValue: ShownImage(original: image, preview: previewImage, orientation: initialDocument.orientation))
         _style = State(initialValue: initialStyle)
         _document = State(initialValue: initialDocument)
     }
 
-    private var selectedAnnotation: Annotation? {
-        selection.flatMap { id in document.annotations.first { $0.id == id } }
+    private var singleSelectedAnnotation: Annotation? {
+        guard selection.count == 1, let id = selection.first else {
+            return nil
+        }
+        return document.annotations.first { $0.id == id }
     }
 
     var body: some View {
@@ -113,6 +132,10 @@ struct AnnotationEditorView: View {
         .frame(minWidth: 820, minHeight: 520)
         .onChange(of: document.orientation) { _, orientation in
             shown = ShownImage(original: image, preview: previewImage, orientation: orientation)
+        }
+        .onDisappear {
+            autoBlurTask?.cancel()
+            autoBlurTask = nil
         }
     }
 
@@ -154,44 +177,115 @@ struct AnnotationEditorView: View {
     }
 
     private func deleteSelection() {
-        guard let selection else {
+        guard !selection.isEmpty else {
             return
         }
-        change { $0.annotations.removeAll { $0.id == selection } }
+        let ids = selection
+        change { $0.annotations.removeAll { ids.contains($0.id) } }
     }
 
     private func deleteAll() {
         change { $0.annotations.removeAll() }
     }
 
-    /// The copy lands slightly down and to the right, where it is visibly a
-    /// second shape, and becomes the selection.
+    /// Copies land slightly down and to the right, where they are visibly
+    /// separate shapes, and become the selection.
     private func duplicateSelection() {
-        guard let selectedAnnotation else {
+        let originals = document.annotations.filter { selection.contains($0.id) }
+        guard !originals.isEmpty else {
             return
         }
-        var copy = selectedAnnotation.duplicated().moved(by: CGVector(dx: 0.02, dy: 0.02), within: document.crop)
-        if copy.tool == .eraser {
-            // Sitting elsewhere, it covers with the colour around it there.
-            copy.style.fillColor = shown.reader?.colorAround(copy.bounds) ?? copy.style.fillColor
+        let copies = originals.map { original -> Annotation in
+            var copy = original.duplicated().moved(by: CGVector(dx: 0.02, dy: 0.02), within: document.crop)
+            if copy.tool == .eraser {
+                // Sitting elsewhere, it covers with the colour around it there.
+                copy.style.fillColor = shown.reader?.colorAround(copy.bounds) ?? copy.style.fillColor
+            }
+            return copy
         }
-        change { $0.annotations.append(copy) }
-        selection = copy.id
+        change { $0.annotations.append(contentsOf: copies) }
+        selection = Set(copies.map(\.id))
     }
 
-    /// A style change becomes the style for new annotations and, when an
-    /// annotation is selected, changes that one setting on it too.
+    /// A style change becomes the style for new annotations and, when
+    /// annotations are selected, changes that one setting on them too.
     private func applyStyle(_ edit: @escaping (inout AnnotationStyle) -> Void) {
         edit(&style)
         onStyleChange(style)
 
-        guard let selection, let index = document.annotations.firstIndex(where: { $0.id == selection }) else {
+        guard !selection.isEmpty else {
             return
         }
+        let ids = selection
         let imageSize = shown.image.size
         change { document in
-            edit(&document.annotations[index].style)
-            document.annotations[index] = AnnotationRenderer.fitted(document.annotations[index], imageSize: imageSize)
+            for index in document.annotations.indices where ids.contains(document.annotations[index].id) {
+                edit(&document.annotations[index].style)
+                document.annotations[index] = AnnotationRenderer.fitted(document.annotations[index], imageSize: imageSize)
+            }
+        }
+    }
+
+    /// Finds sensitive text and faces on-device and covers each visible region
+    /// with a normal blur annotation in one undoable step.
+    private func performAutoBlur() {
+        guard !isAutoBlurring else {
+            return
+        }
+        guard let cgImage = shown.image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            onNotice(L10n.text("toast.autoBlurNone"), "eye.slash")
+            return
+        }
+
+        let orientationAtStart = document.orientation
+        let detect = onDetectSensitiveRegions
+        isAutoBlurring = true
+        autoBlurTask = Task {
+            defer {
+                isAutoBlurring = false
+                autoBlurTask = nil
+            }
+            do {
+                let regions = try await detect(cgImage)
+                guard !Task.isCancelled, document.orientation == orientationAtStart else {
+                    return
+                }
+                let visibleRects = regions.compactMap { region -> CGRect? in
+                    let clipped = region.rect.intersection(document.crop)
+                    guard !clipped.isNull, clipped.width > 0.001, clipped.height > 0.001 else {
+                        return nil
+                    }
+                    return clipped
+                }
+                guard !visibleRects.isEmpty else {
+                    onNotice(L10n.text("toast.autoBlurNone"), "eye.slash")
+                    return
+                }
+                let added = visibleRects.map { rect in
+                    Annotation(
+                        tool: .blur,
+                        start: CGPoint(x: rect.minX, y: rect.minY),
+                        end: CGPoint(x: rect.maxX, y: rect.maxY),
+                        style: style
+                    )
+                }
+                change { $0.annotations.append(contentsOf: added) }
+                selection = Set(added.map(\.id))
+                selectedTool = .select
+                onNotice(
+                    L10n.format(
+                        added.count == 1 ? "toast.autoBlurOne" : "toast.autoBlurMany",
+                        added.count
+                    ),
+                    "eye.slash"
+                )
+            } catch {
+                guard !Task.isCancelled else {
+                    return
+                }
+                Log.ui.error("Auto blur failed: \(error.localizedDescription, privacy: .public)")
+                onError(error)
+            }
         }
     }
 
@@ -243,7 +337,7 @@ struct AnnotationEditorView: View {
             style: style
         )
         change { $0.annotations.append(inserted) }
-        selection = inserted.id
+        selection = [inserted.id]
         selectedTool = .select
     }
 
@@ -259,21 +353,20 @@ struct AnnotationEditorView: View {
         )
         placed = placed.moved(by: CGVector(dx: -placed.bounds.width / 2, dy: -placed.bounds.height / 2), within: crop)
         change { $0.annotations.append(placed) }
-        selection = placed.id
+        selection = [placed.id]
         selectedTool = .select
     }
 
     private func reorder(_ move: StackingMove) {
-        guard let selection else {
+        guard selection.count == 1, let id = selection.first else {
             return
         }
-        change { $0.move(selection, move) }
+        change { $0.move(id, move) }
     }
 
     private func dropStaleSelection() {
-        if let selection, !document.annotations.contains(where: { $0.id == selection }) {
-            self.selection = nil
-        }
+        let valid = Set(document.annotations.map(\.id))
+        selection.formIntersection(valid)
     }
 
     // MARK: - Bars
@@ -318,12 +411,12 @@ struct AnnotationEditorView: View {
                 .padding(.horizontal, 4)
 
             iconButton("plus.square.on.square", action: duplicateSelection)
-                .disabled(selection == nil || isEditingText)
+                .disabled(selection.isEmpty || isEditingText)
                 .keyboardShortcut("d", modifiers: [.command])
                 .help("\(L10n.text("annotation.duplicate"))  ⌘D")
 
             iconButton("trash", action: deleteSelection)
-                .disabled(selection == nil || isEditingText)
+                .disabled(selection.isEmpty || isEditingText)
                 .keyboardShortcut(.delete, modifiers: [])
                 .help("\(L10n.text("annotation.delete"))  ⌫")
 
@@ -356,6 +449,8 @@ struct AnnotationEditorView: View {
                 .frame(height: 22)
                 .padding(.horizontal, 4)
 
+            autoBlurButton
+
             imageMenu
 
             effectsMenu
@@ -372,10 +467,12 @@ struct AnnotationEditorView: View {
     private var styleBar: some View {
         HStack {
             AnnotationStyleBar(
-                style: selectedAnnotation?.style ?? style,
+                style: singleSelectedAnnotation?.style ?? style,
                 // Live Text shows its hint even with a shape still selected.
-                tool: selectedTool == .liveText ? .liveText : (selectedAnnotation?.tool ?? selectedTool),
-                onChange: applyStyle
+                tool: selectedTool == .liveText ? .liveText : (singleSelectedAnnotation?.tool ?? selectedTool),
+                isAutoBlurring: isAutoBlurring,
+                onChange: applyStyle,
+                onAutoBlur: { performAutoBlur() }
             )
 
             Spacer(minLength: 12)
@@ -385,6 +482,27 @@ struct AnnotationEditorView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
         .frame(minHeight: 40)
+    }
+
+    private var autoBlurButton: some View {
+        Button {
+            performAutoBlur()
+        } label: {
+            Group {
+                if isAutoBlurring {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Label(L10n.text("annotation.autoBlur"), systemImage: "wand.and.sparkles")
+                        .labelStyle(.iconOnly)
+                }
+            }
+            .frame(width: 30, height: 28)
+        }
+        .buttonStyle(.borderless)
+        .disabled(isAutoBlurring || isEditingText)
+        .keyboardShortcut("b", modifiers: [.command, .shift])
+        .help("\(L10n.text("annotation.autoBlur"))  ⇧⌘B\n\(L10n.text("annotation.autoBlur.usage"))")
     }
 
     /// Menu items' shortcuts work only while the menu is open, so these sit
@@ -648,6 +766,16 @@ struct AnnotationEditorView: View {
             )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            if isAutoBlurring {
+                HStack(spacing: 5) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(L10n.text("annotation.autoBlur.scanning"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
 
             Spacer()
 

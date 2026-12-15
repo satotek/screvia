@@ -22,6 +22,10 @@ version cannot be released until its section is written.
   (to open the text window and refine it), and copying a colour offers a
   button to cycle between HEX, CSS and Swift formats in place. Hovering
   an actionable toast keeps it on screen until the pointer leaves.
+- Auto Blur in the editor (⇧⌘B): scans the image on your Mac for emails,
+  phone numbers, URLs with credentials or tokens, card numbers, API keys,
+  and faces, and covers each with an editable blur annotation in a single
+  undoable step.
 
 ### Changed
 

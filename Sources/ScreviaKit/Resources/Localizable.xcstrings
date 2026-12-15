@@ -65,6 +65,54 @@
         }
       }
     },
+    "annotation.autoBlur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Blur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動でぼかす"
+          }
+        }
+      }
+    },
+    "annotation.autoBlur.scanning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検出中…"
+          }
+        }
+      }
+    },
+    "annotation.autoBlur.usage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find emails, phone numbers, keys, cards and faces on this Mac and blur them."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールアドレスや電話番号、キー、カード番号、顔をこの Mac 上で見つけてぼかします。"
+          }
+        }
+      }
+    },
     "annotation.balloon": {
       "localizations": {
         "en": {
@@ -5469,6 +5517,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "コピーを取り消す"
+          }
+        }
+      }
+    },
+    "toast.autoBlurMany": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blurred %d items"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 件をぼかしました"
+          }
+        }
+      }
+    },
+    "toast.autoBlurNone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing sensitive found"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隠す対象が見つかりませんでした"
+          }
+        }
+      }
+    },
+    "toast.autoBlurOne": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blurred 1 item"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 件をぼかしました"
           }
         }
       }

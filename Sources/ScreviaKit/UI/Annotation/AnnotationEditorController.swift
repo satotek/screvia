@@ -22,7 +22,8 @@ final class AnnotationEditorController {
         onSaveAs: @escaping (NSImage, AnnotationDocument, URL) -> Void,
         onCopy: @escaping (NSImage) -> Void,
         onCopyText: @escaping (NSImage) -> Void,
-        onCopyColor: @escaping (AnnotationColor, ColorCodeFormat) -> Void
+        onCopyColor: @escaping (AnnotationColor, ColorCodeFormat) -> Void,
+        onNotice: @escaping (String, String) -> Void = { _, _ in }
     ) {
         window?.close()
 
@@ -53,7 +54,9 @@ final class AnnotationEditorController {
             },
             onChooseImage: { [weak self] insert in
                 self?.chooseImage(then: insert)
-            }
+            },
+            onNotice: onNotice,
+            onError: { ErrorPresenter.present($0) }
         )
 
         let window = NSWindow(

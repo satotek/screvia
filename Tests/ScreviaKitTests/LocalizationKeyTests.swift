@@ -103,4 +103,15 @@ final class LocalizationKeyTests: XCTestCase {
             "textCapture.editHint"
         ])
     }
+
+    func testAutoBlurStrings() throws {
+        try assertTranslated([
+            "annotation.autoBlur",
+            "annotation.autoBlur.scanning",
+            "annotation.autoBlur.usage",
+            "toast.autoBlurNone",
+            "toast.autoBlurOne",
+            "toast.autoBlurMany"
+        ])
+    }
 }

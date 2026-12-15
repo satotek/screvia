@@ -36,6 +36,16 @@ nonisolated enum TextRecognizer {
         }
     }
 
+    /// Builds a text recognition request configured with Screvia's accurate
+    /// on-device settings so Capture Text and Auto Blur share the same setup.
+    static func makeRequest(language: TextLanguage = .automatic) -> VNRecognizeTextRequest {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        request.recognitionLanguages = language.recognitionLanguages
+        return request
+    }
+
     /// The text, top to bottom: one line per recognized line, or a single
     /// paragraph when `joinLines` is set.
     @concurrent
@@ -44,10 +54,7 @@ nonisolated enum TextRecognizer {
         language: TextLanguage = .automatic,
         joinLines: Bool = false
     ) async throws -> String {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = true
-        request.recognitionLanguages = language.recognitionLanguages
+        let request = makeRequest(language: language)
 
         try VNImageRequestHandler(cgImage: image).perform([request])
 
