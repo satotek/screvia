@@ -24,6 +24,9 @@ a library build, so build the app before calling a change done.
 - Views take values and closures, not singletons — that is what keeps previews
   working.
 - A regression test counts only once seen failing against the unfixed code.
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`,
+  `refactor:`, `test:`, `chore:` …) in English. Commits before 0.7 use
+  plain imperative subjects; don't rewrite them.
 
 ## Traps
 
