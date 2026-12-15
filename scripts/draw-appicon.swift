@@ -8,13 +8,12 @@
 // App/AppIcon.icns. Each size is drawn from the vector shapes rather than
 // scaled down from the master, so the small sizes stay sharp.
 //
-// The icon: two overlapping glass sheets on an ink plate, with a coral dot
+// The icon: two overlapping glass sheets on an ink plate, glowing white
 // where they meet. The sheets stand for what Screvia keeps on top of other
 // windows — pinned captures, a scrolling capture stitched from pieces — and
 // the bright overlap is the part being captured. It replaced capture brackets
-// around an arrow, which read as any screenshot tool. A number badge was
-// tried as the dot and dropped: on macOS a coloured circle with a digit on
-// an app icon reads as an unread count.
+// around an arrow, which read as any screenshot tool. Marks in the overlap
+// were tried and dropped; see drawOverlapGlow.
 
 import AppKit
 import CoreGraphics
@@ -141,28 +140,35 @@ func drawSheets(_ c: CGContext) {
     drawRim(c, frontSheet)
 }
 
-func drawDot(_ c: CGContext) {
-    let center = CGPoint(x: 512, y: 512)
-    let radius: CGFloat = 40
+/// The overlap glows white, as light through two panes of tinted glass
+/// would, with the front sheet's rim lit where it crosses the back one. It
+/// is the part being captured, and needs no extra mark: a coral dot read
+/// as a record button or a badge, a reticle as fussy, and a coral overlap
+/// made no sense as a mix of blue and green.
+func drawOverlapGlow(_ c: CGContext) {
+    let overlap = backSheet.intersection(frontSheet)
 
     c.saveGState()
-    c.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: rgb(0.6, 0.15, 0.05, 0.5))
-    c.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-    c.setFillColor(coral)
-    c.fillPath()
-    c.restoreGState()
-
-    // A highlight off-centre toward the top gives the dot its bead shape.
-    c.saveGState()
-    c.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+    c.addPath(roundedRect(backSheet, sheetRadius))
     c.clip()
-    let highlight = CGPoint(x: center.x - radius * 0.3, y: center.y + radius * 0.4)
-    c.drawRadialGradient(
-        gradient([rgb(1, 0.78, 0.68, 0.95), rgb(1, 0.43, 0.28, 0)]),
-        startCenter: highlight, startRadius: 0,
-        endCenter: highlight, endRadius: radius * 1.1,
+    c.addPath(roundedRect(frontSheet, sheetRadius))
+    c.clip()
+    c.drawLinearGradient(
+        gradient([rgb(1, 1, 1, 0.92), rgb(0.86, 0.97, 1.0, 0.78)]),
+        start: CGPoint(x: 0, y: overlap.maxY),
+        end: CGPoint(x: 0, y: overlap.minY),
         options: []
     )
+    c.restoreGState()
+
+    c.saveGState()
+    c.setShadow(offset: .zero, blur: 40, color: rgb(0.7, 0.95, 1.0, 0.9))
+    c.addPath(roundedRect(backSheet, sheetRadius))
+    c.clip()
+    c.addPath(roundedRect(frontSheet.insetBy(dx: 3, dy: 3), sheetRadius - 3))
+    c.setStrokeColor(rgb(1, 1, 1, 0.9))
+    c.setLineWidth(6)
+    c.strokePath()
     c.restoreGState()
 }
 
@@ -175,7 +181,7 @@ func render(pixels: Int) -> CGImage {
     c.scaleBy(x: CGFloat(pixels) / canvas, y: CGFloat(pixels) / canvas)
     drawBody(c)
     drawSheets(c)
-    drawDot(c)
+    drawOverlapGlow(c)
     return c.makeImage()!
 }
 

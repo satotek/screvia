@@ -102,19 +102,25 @@ func drawBracketsArrow(_ c: CGContext) {
 }
 
 /// E, the one shipped: the app icon's two overlapping sheets, with the
-/// coral dot where they meet punched out of the front sheet, so the menu
-/// bar and the Dock show the same mark. A template image has one colour,
-/// so the back sheet is lighter instead of blue.
+/// overlap left empty where the app icon glows white, so the menu bar and
+/// the Dock show the same mark. A template image has one colour, so the
+/// back sheet is lighter instead of blue.
 func drawSheets(_ c: CGContext) {
-    c.setFillColor(NSColor.black.withAlphaComponent(0.42).cgColor)
-    c.addPath(roundedPath(CGRect(x: 1.8, y: 5.4, width: 10.8, height: 10.8), 3))
-    c.fillPath()
+    let back = roundedPath(CGRect(x: 1.8, y: 5.4, width: 10.8, height: 10.8), 3)
+    let front = roundedPath(CGRect(x: 5.4, y: 1.8, width: 10.8, height: 10.8), 3)
 
-    // Even-odd fill leaves the dot as a hole in the front sheet.
-    c.setFillColor(NSColor.black.cgColor)
-    c.addPath(roundedPath(CGRect(x: 5.4, y: 1.8, width: 10.8, height: 10.8), 3))
-    c.addEllipse(in: CGRect(x: 9 - 1.8, y: 9 - 1.8, width: 3.6, height: 3.6))
-    c.fillPath(using: .evenOdd)
+    // Even-odd over both sheets, clipped to one, fills that sheet minus
+    // the overlap.
+    for (sheet, alpha) in [(back, 0.42), (front, 1.0)] as [(CGPath, CGFloat)] {
+        c.saveGState()
+        c.addPath(sheet)
+        c.clip()
+        c.setFillColor(NSColor.black.withAlphaComponent(alpha).cgColor)
+        c.addPath(back)
+        c.addPath(front)
+        c.fillPath(using: .evenOdd)
+        c.restoreGState()
+    }
 }
 
 let designs: [(String, (CGContext) -> Void)] = [
