@@ -284,6 +284,7 @@ final class CaptureCoordinator: ObservableObject {
             }
             controller.start(
                 showsLoupe: self.settings.showsLoupe,
+                snapsToElements: self.settings.snapToElements,
                 stills: frozen.mapValues(\.still),
                 onCancel: { [weak self] in
                     self?.areaSelectionController = nil

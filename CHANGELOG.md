@@ -26,6 +26,11 @@ version cannot be released until its section is written.
   phone numbers, URLs with credentials or tokens, card numbers, API keys,
   and faces, and covers each with an editable blur annotation in a single
   undoable step.
+- UI-element snapping while choosing an area for still captures. Hovering
+  highlights buttons, sidebars, panels and other controls under the pointer
+  so a plain click captures them, and scrolling widens to parent containers
+  or narrows back down. Dragging works as before. Requires Accessibility
+  access and can be toggled under Settings → Capture.
 
 ### Changed
 

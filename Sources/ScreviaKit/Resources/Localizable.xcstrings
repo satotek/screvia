@@ -4241,6 +4241,38 @@
         }
       }
     },
+    "preferences.snapToElements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snap to interface elements"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UI 要素にスナップ"
+          }
+        }
+      }
+    },
+    "preferences.snapToElementsHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlights buttons, panels and other controls under the pointer so a click captures them. Scroll to widen or narrow; needs Accessibility access."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポインタの下のボタンやパネルを強調表示し、クリックだけで撮影できます。スクロールで親・子要素を切り替えられます。アクセシビリティの許可が必要です。"
+          }
+        }
+      }
+    },
     "preferences.startup": {
       "localizations": {
         "en": {
@@ -4669,6 +4701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esc でキャンセル"
+          }
+        }
+      }
+    },
+    "selection.elementSnapHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to select, or click to capture element  ·  Scroll to widen or narrow  ·  Esc to cancel"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグで選択、クリックで要素を撮影  ·  スクロールで親・子要素を切り替え  ·  Esc でキャンセル"
           }
         }
       }

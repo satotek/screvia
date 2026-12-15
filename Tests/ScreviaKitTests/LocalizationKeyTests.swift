@@ -114,4 +114,12 @@ final class LocalizationKeyTests: XCTestCase {
             "toast.autoBlurMany"
         ])
     }
+
+    func testElementSnappingStrings() throws {
+        try assertTranslated([
+            "preferences.snapToElements",
+            "preferences.snapToElementsHint",
+            "selection.elementSnapHint"
+        ])
+    }
 }
