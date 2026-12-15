@@ -3,17 +3,19 @@ import Foundation
 
 enum SystemSettingsService {
     static func openScreenRecordingSettings() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") else {
-            return
-        }
-        NSWorkspace.shared.open(url)
+        openPrivacySettings(.screenRecording)
     }
 
     static func openAccessibilitySettings() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else {
+        openPrivacySettings(.accessibility)
+    }
+
+    static func openPrivacySettings(_ pane: PrivacyPane) {
+        guard let url = pane.settingsURL else {
             return
         }
         NSWorkspace.shared.open(url)
+        PermissionGuidePanelController.shared.show(for: pane)
     }
 
     static func revealFolder(at url: URL) throws {

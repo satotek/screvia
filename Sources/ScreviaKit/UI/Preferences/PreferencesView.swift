@@ -164,10 +164,10 @@ struct GeneralPreferences: View {
 
         PreferencesRow(L10n.text("preferences.permissions")) {
             Button(L10n.text("preferences.openScreenRecordingSettings")) {
-                openPrivacySettings("Privacy_ScreenCapture")
+                SystemSettingsService.openScreenRecordingSettings()
             }
             Button(L10n.text("preferences.openAccessibilitySettings")) {
-                openPrivacySettings("Privacy_Accessibility")
+                SystemSettingsService.openAccessibilitySettings()
             }
         }
 
@@ -207,13 +207,6 @@ struct GeneralPreferences: View {
 
     private func refreshLaunchAtLoginStatus() {
         launchAtLoginStatus = LaunchAtLoginManager.status
-    }
-
-    private func openPrivacySettings(_ anchor: String) {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") else {
-            return
-        }
-        NSWorkspace.shared.open(url)
     }
 }
 

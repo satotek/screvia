@@ -6,6 +6,13 @@ version cannot be released until its section is written.
 
 ## [Unreleased]
 
+### Added
+
+- When Screvia opens the Screen Recording or Accessibility settings, a
+  small guide floats over System Settings with Screvia's icon to drag into
+  the list. The Accessibility guide goes away by itself once the switch is
+  on; the Screen Recording one offers to restart Screvia.
+
 ## [0.6.0] - 2026-10-25
 
 ### Added

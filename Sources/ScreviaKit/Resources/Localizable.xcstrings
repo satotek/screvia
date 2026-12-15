@@ -3121,6 +3121,54 @@
         }
       }
     },
+    "permissionGuide.dragHelp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag into the list in System Settings"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定の一覧にドラッグ"
+          }
+        }
+      }
+    },
+    "permissionGuide.instruction": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag this icon into the list above, or turn on Screvia there."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアイコンを上の一覧にドラッグするか、一覧の Screvia をオンにしてください。"
+          }
+        }
+      }
+    },
+    "permissionGuide.relaunchHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then restart Screvia."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのあと再起動します。"
+          }
+        }
+      }
+    },
     "preferences.about": {
       "localizations": {
         "en": {
