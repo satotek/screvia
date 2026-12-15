@@ -1,7 +1,9 @@
 import SwiftUI
 
 enum ScreviaTheme {
-    static let accent = Color(red: 0.26, green: 0.56, blue: 0.98)
+    // No fixed accent: the user picks it, so views read
+    // `@Environment(\.screviaAccent)` and AppKit overlays get
+    // `SelectionAppearance`. See AccentChoice.
     static let signal = Color(red: 1.0, green: 0.43, blue: 0.28)
     static let ink = Color(red: 0.075, green: 0.09, blue: 0.13)
     static let quietInk = Color(red: 0.17, green: 0.20, blue: 0.26)

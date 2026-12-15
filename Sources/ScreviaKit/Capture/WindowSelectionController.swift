@@ -87,6 +87,7 @@ final class WindowSelectionController {
 
     func start(
         hint: String = L10n.text("selection.windowHint"),
+        appearance: SelectionAppearance = .standard,
         completion: @escaping (CapturableWindow, NSScreen) -> Void
     ) {
         guard !NSScreen.screens.isEmpty else {
@@ -97,7 +98,8 @@ final class WindowSelectionController {
         entries = NSScreen.screens.map { screen in
             let selectionView = WindowSelectionView(
                 frame: NSRect(origin: .zero, size: screen.frame.size),
-                hint: hint
+                hint: hint,
+                appearance: appearance
             )
             selectionView.onMouseMoved = { [weak self] in
                 self?.updateHighlight()
@@ -181,19 +183,22 @@ private final class SelectionWindow: NSWindow {
 
 private final class WindowSelectionView: NSView {
     let hint: String
+    let overlayStyle: SelectionAppearance
     var onMouseMoved: (() -> Void)?
     var onMouseDown: (() -> Void)?
     var onCancel: (() -> Void)?
     var highlightedFrame: CGRect?
     var highlightedTitle: String?
 
-    init(frame frameRect: NSRect, hint: String) {
+    init(frame frameRect: NSRect, hint: String, appearance: SelectionAppearance) {
         self.hint = hint
+        self.overlayStyle = appearance
         super.init(frame: frameRect)
     }
 
     required init?(coder: NSCoder) {
         self.hint = L10n.text("selection.windowHint")
+        self.overlayStyle = .standard
         super.init(coder: coder)
     }
 
@@ -211,14 +216,16 @@ private final class WindowSelectionView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.black.withAlphaComponent(0.28).setFill()
+        // Lighter than the area overlay at every setting: the windows being
+        // picked between have to stay readable.
+        NSColor.black.withAlphaComponent(overlayStyle.dimming.opacity * 2 / 3).setFill()
         bounds.fill()
 
         if let highlightedFrame {
-            NSColor.systemBlue.withAlphaComponent(0.18).setFill()
+            overlayStyle.accent.withAlphaComponent(0.18).setFill()
             highlightedFrame.fill()
 
-            NSColor.systemBlue.withAlphaComponent(0.95).setStroke()
+            overlayStyle.accent.withAlphaComponent(0.95).setStroke()
             let border = NSBezierPath(rect: highlightedFrame)
             border.lineWidth = 2
             border.stroke()

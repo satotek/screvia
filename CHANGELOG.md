@@ -29,6 +29,11 @@ version cannot be released until its section is written.
 - Several annotations can be selected at once in the editor: Shift-click
   adds or removes one, and the selection moves, duplicates, reorders and
   deletes together.
+- A Theme tab in Settings: pick Screvia's accent colour (Screvia Blue,
+  the system's, mint, coral, purple, pink or graphite) for selection
+  frames, the capture menu, the editor and the permission guide, and how
+  dark the screen gets and whether guide lines show while choosing an
+  area, with a live preview.
 - UI-element snapping while choosing an area for still captures. Hovering
   highlights buttons, sidebars, panels and other controls under the pointer
   so a plain click captures them, and scrolling widens to parent containers

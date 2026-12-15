@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct AnnotationEditorView: View {
+    @Environment(\.screviaAccent) private var accent
     let image: NSImage
     let previewImage: NSImage
     let initialStyle: AnnotationStyle
@@ -384,7 +385,7 @@ struct AnnotationEditorView: View {
                 .buttonStyle(.borderless)
                 .background(
                     RoundedRectangle(cornerRadius: 7)
-                        .fill(selectedTool == tool ? Color.accentColor.opacity(0.18) : .clear)
+                        .fill(selectedTool == tool ? accent.opacity(0.18) : .clear)
                 )
                 .help("\(tool.title)\n\(tool.usage)")
             }
@@ -578,7 +579,7 @@ struct AnnotationEditorView: View {
         .fixedSize()
         .background(
             RoundedRectangle(cornerRadius: 7)
-                .fill(document.orientation.isIdentity && document.outputScale == 1 ? .clear : Color.accentColor.opacity(0.18))
+                .fill(document.orientation.isIdentity && document.outputScale == 1 ? .clear : accent.opacity(0.18))
         )
         .help("\(L10n.text("image.title"))\n\(L10n.text("image.usage"))")
     }
@@ -680,7 +681,7 @@ struct AnnotationEditorView: View {
         .fixedSize()
         .background(
             RoundedRectangle(cornerRadius: 7)
-                .fill(document.effects.isEmpty ? .clear : Color.accentColor.opacity(0.18))
+                .fill(document.effects.isEmpty ? .clear : accent.opacity(0.18))
         )
         .help("\(L10n.text("effects.title"))\n\(L10n.text("effects.usage"))")
     }

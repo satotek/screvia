@@ -44,7 +44,7 @@ final class FloatingThumbnailController {
                 self?.dismiss()
             }
         )
-        panel.contentView = NSHostingView(rootView: content)
+        panel.contentView = NSHostingView(rootView: content.screviaAccented())
 
         let screen = ScreenUtilities.screen(for: capture.displayID) ?? NSScreen.main ?? NSScreen.screens.first
         if let screen {
@@ -95,6 +95,7 @@ final class FloatingThumbnailController {
 }
 
 private struct ThumbnailView: View {
+    @Environment(\.screviaAccent) private var accent
     let capture: CaptureItem
     let previewImage: NSImage
     let onEdit: () -> Void
@@ -178,7 +179,7 @@ private struct ThumbnailView: View {
                 .padding(.vertical, 6)
         }
         .buttonStyle(.bordered)
-        .tint(prominent ? ScreviaTheme.accent : .secondary)
+        .tint(prominent ? accent : .secondary)
     }
 }
 

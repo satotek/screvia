@@ -54,6 +54,7 @@ final class PermissionGuidePanelController {
                 onRelaunch: pane == .screenRecording ? { ScreenRecordingPermission.relaunch() } : nil,
                 onClose: { [weak self] in self?.close() }
             )
+            .screviaAccented()
         )
         hosting.sizingOptions = []
         let size = hosting.fittingSize
@@ -184,6 +185,7 @@ final class PermissionGuidePanelController {
 }
 
 struct PermissionGuideView: View {
+    @Environment(\.screviaAccent) private var accent
     /// Room around the card for ScreviaSurface's shadow, which a borderless
     /// panel would otherwise clip. The panel controller offsets by it too.
     static let shadowInsets = EdgeInsets(top: 16, leading: 28, bottom: 40, trailing: 28)
@@ -199,7 +201,7 @@ struct PermissionGuideView: View {
                 VStack(spacing: 4) {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(ScreviaTheme.accent)
+                        .foregroundStyle(accent)
                         .symbolEffect(.bounce, options: .repeating)
 
                     DraggableAppIcon(appIcon: appIcon, appURL: appURL)
@@ -247,6 +249,7 @@ struct PermissionGuideView: View {
 /// raises it and shows the open hand, so it reads as something to pick up
 /// before the user has tried to drag it.
 private struct DraggableAppIcon: View {
+    @Environment(\.screviaAccent) private var accent
     let appIcon: NSImage
     let appURL: URL
 
@@ -264,11 +267,11 @@ private struct DraggableAppIcon: View {
             .background {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(
-                        ScreviaTheme.accent.opacity(isHovering ? 0.9 : 0.55),
+                        accent.opacity(isHovering ? 0.9 : 0.55),
                         style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])
                     )
                     .background(
-                        ScreviaTheme.accent.opacity(0.08),
+                        accent.opacity(0.08),
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                     )
             }

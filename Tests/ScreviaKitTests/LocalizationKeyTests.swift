@@ -122,4 +122,17 @@ final class LocalizationKeyTests: XCTestCase {
             "selection.elementSnapHint"
         ])
     }
+
+    func testThemeStrings() throws {
+        try assertTranslated(AccentChoice.allCases.map { "accent.\($0.rawValue)" })
+        try assertTranslated(SelectionDimming.allCases.map { "selectionDimming.\($0.rawValue)" })
+        try assertTranslated([
+            "preferences.accentColor",
+            "preferences.accentColorHint",
+            "preferences.selectionOverlay",
+            "preferences.selectionDimming",
+            "preferences.showsSelectionGuides",
+            "preferences.themePreview"
+        ])
+    }
 }

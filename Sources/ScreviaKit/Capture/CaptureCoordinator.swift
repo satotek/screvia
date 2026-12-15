@@ -285,6 +285,7 @@ final class CaptureCoordinator: ObservableObject {
             controller.start(
                 showsLoupe: self.settings.showsLoupe,
                 snapsToElements: self.settings.snapToElements,
+                appearance: self.settings.selectionAppearance,
                 stills: frozen.mapValues(\.still),
                 onCancel: { [weak self] in
                     self?.areaSelectionController = nil
@@ -371,6 +372,7 @@ final class CaptureCoordinator: ObservableObject {
         areaSelectionController = controller
         controller.start(
             showsLoupe: settings.showsLoupe,
+            appearance: settings.selectionAppearance,
             hint: L10n.text("selection.recordHint"),
             selectsScreenOnClick: true,
             onCancel: { [weak self] in self?.areaSelectionController = nil }
@@ -683,7 +685,7 @@ final class CaptureCoordinator: ObservableObject {
         cancelSelection()
         let controller = WindowSelectionController()
         windowSelectionController = controller
-        controller.start { [weak self] selectedWindow, screen in
+        controller.start(appearance: settings.selectionAppearance) { [weak self] selectedWindow, screen in
             guard let self else {
                 return
             }
@@ -719,7 +721,10 @@ final class CaptureCoordinator: ObservableObject {
         cancelSelection()
         let controller = WindowSelectionController()
         windowSelectionController = controller
-        controller.start(hint: L10n.text("selection.scrollWindowHint")) { [weak self] selectedWindow, screen in
+        controller.start(
+            hint: L10n.text("selection.scrollWindowHint"),
+            appearance: settings.selectionAppearance
+        ) { [weak self] selectedWindow, screen in
             guard let self else {
                 return
             }

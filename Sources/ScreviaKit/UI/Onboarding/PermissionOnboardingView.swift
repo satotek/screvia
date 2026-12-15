@@ -3,6 +3,7 @@ import SwiftUI
 /// Shown at launch while Screen Recording is not granted. macOS prompts only
 /// once per app, so after that this window is the only guidance a user gets.
 struct PermissionOnboardingView: View {
+    @Environment(\.screviaAccent) private var accent
     let onOpenSettings: () -> Void
     let onRelaunch: () -> Void
     let onLater: () -> Void
@@ -58,7 +59,7 @@ struct PermissionOnboardingView: View {
                 .font(.system(size: 11, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .frame(width: 18, height: 18)
-                .background(ScreviaTheme.accent, in: Circle())
+                .background(accent, in: Circle())
 
             Text(text)
                 .font(.system(size: 12))

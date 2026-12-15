@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct AnnotationCanvas: View {
+    @Environment(\.screviaAccent) private var accent
     /// What is on screen; may be a downsampled copy of the capture.
     let image: NSImage
     /// The full capture's size in points, the unit styles are given in.
@@ -290,7 +291,7 @@ struct AnnotationCanvas: View {
         if case let .drawing(start, end) = dragAction, selectedTool == .text, wrapWidth(from: start, to: end) != nil {
             context.stroke(
                 Path(AnnotationSpace.rect(Self.box(start, end), in: imageRect)),
-                with: .color(.accentColor),
+                with: .color(accent),
                 style: StrokeStyle(lineWidth: 1, dash: [4, 3])
             )
         }
@@ -364,14 +365,14 @@ struct AnnotationCanvas: View {
             // so it gets a tint marking what was hidden, which Auto Blur
             // relies on to show its finds.
             if annotation.tool == .blur || annotation.tool == .pixelate {
-                context.fill(outline, with: .color(ScreviaTheme.accent.opacity(0.16)))
+                context.fill(outline, with: .color(accent.opacity(0.16)))
             }
             // A white halo under the accent line keeps the outline visible
             // on dark and light content alike.
             context.stroke(outline, with: .color(.white.opacity(0.85)), lineWidth: 3.5)
             context.stroke(
                 outline,
-                with: .color(ScreviaTheme.accent),
+                with: .color(accent),
                 style: StrokeStyle(lineWidth: 1.75, dash: [5, 3])
             )
         }
@@ -390,7 +391,7 @@ struct AnnotationCanvas: View {
                 height: size
             ))
             context.fill(knob, with: .color(.white))
-            context.stroke(knob, with: .color(.accentColor), lineWidth: 1.5)
+            context.stroke(knob, with: .color(accent), lineWidth: 1.5)
         }
     }
 

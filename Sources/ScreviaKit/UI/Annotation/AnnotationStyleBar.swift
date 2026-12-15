@@ -5,6 +5,7 @@ import SwiftUI
 /// edit rather than a whole style, so applying it to a selected annotation
 /// changes only that one setting.
 struct AnnotationStyleBar: View {
+    @Environment(\.screviaAccent) private var accent
     let style: AnnotationStyle
     let tool: AnnotationTool
     var isAutoBlurring = false
@@ -253,7 +254,7 @@ struct AnnotationStyleBar: View {
             .padding(2)
             .overlay {
                 if isSelected {
-                    Circle().strokeBorder(Color.accentColor, lineWidth: 2)
+                    Circle().strokeBorder(accent, lineWidth: 2)
                 }
             }
     }

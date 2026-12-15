@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct InlineTextField: View {
+    @Environment(\.screviaAccent) private var accent
     @Binding var text: String
     /// The annotation's own font at the current zoom, so the text does not
     /// jump in size when editing ends.
@@ -30,9 +31,9 @@ struct InlineTextField: View {
         .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(ScreviaTheme.accent, lineWidth: 2)
+                .strokeBorder(accent, lineWidth: 2)
         }
-        .shadow(color: ScreviaTheme.accent.opacity(0.3), radius: 12)
+        .shadow(color: accent.opacity(0.3), radius: 12)
         .focused($isFocused)
         .onSubmit {
             onCommit()

@@ -32,6 +32,7 @@ final class PermissionOnboardingWindowController {
                     self?.window?.close()
                 }
             )
+            .screviaAccented()
         )
         window.center()
         window.isReleasedWhenClosed = false

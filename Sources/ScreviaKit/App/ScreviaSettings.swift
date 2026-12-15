@@ -100,6 +100,9 @@ final class ScreviaSettings: ObservableObject {
         static let downscaleRetina = "downscaleRetina"
         static let hideDesktopIcons = "hideDesktopIcons"
         static let showsLoupe = "showsLoupe"
+        static let accentChoice = AccentChoice.defaultsKey
+        static let selectionDimming = "selectionDimming"
+        static let showsSelectionGuides = "showsSelectionGuides"
         static let snapToElements = "snapToElements"
         static let usesSystemAreaSelection = "usesSystemAreaSelection"
         static let showsRecordingIndicator = "showsRecordingIndicator"
@@ -225,6 +228,31 @@ final class ScreviaSettings: ObservableObject {
         didSet { defaults.set(showsLoupe, forKey: Key.showsLoupe) }
     }
 
+    /// The colour of Screvia's own interface. The SwiftUI roots read the same
+    /// key straight from UserDefaults; see ScreviaAccentRoot.
+    @Published var accentChoice: AccentChoice {
+        didSet { defaults.set(accentChoice.rawValue, forKey: Key.accentChoice) }
+    }
+
+    /// How much the screen darkens outside the area being chosen.
+    @Published var selectionDimming: SelectionDimming {
+        didSet { defaults.set(selectionDimming.rawValue, forKey: Key.selectionDimming) }
+    }
+
+    /// The faint lines across the whole screen that line the first corner
+    /// up with what is on it.
+    @Published var showsSelectionGuides: Bool {
+        didSet { defaults.set(showsSelectionGuides, forKey: Key.showsSelectionGuides) }
+    }
+
+    var selectionAppearance: SelectionAppearance {
+        SelectionAppearance(
+            accent: accentChoice.nsColor,
+            dimming: selectionDimming,
+            showsGuides: showsSelectionGuides
+        )
+    }
+
     /// Highlights the UI element under the pointer while choosing an area so
     /// a click captures it without dragging. Needs Accessibility access.
     @Published var snapToElements: Bool {
@@ -294,6 +322,9 @@ final class ScreviaSettings: ObservableObject {
         hideDesktopIcons = defaults.object(forKey: Key.hideDesktopIcons) as? Bool ?? false
         showsLoupe = defaults.object(forKey: Key.showsLoupe) as? Bool ?? true
         snapToElements = defaults.object(forKey: Key.snapToElements) as? Bool ?? true
+        accentChoice = AccentChoice(rawValue: defaults.string(forKey: Key.accentChoice) ?? "") ?? .screvia
+        selectionDimming = SelectionDimming(rawValue: defaults.string(forKey: Key.selectionDimming) ?? "") ?? .standard
+        showsSelectionGuides = defaults.object(forKey: Key.showsSelectionGuides) as? Bool ?? true
         usesSystemAreaSelection = defaults.object(forKey: Key.usesSystemAreaSelection) as? Bool ?? false
         showsRecordingIndicator = defaults.object(forKey: Key.showsRecordingIndicator) as? Bool ?? true
         textJoinLines = defaults.object(forKey: Key.textJoinLines) as? Bool ?? false
@@ -350,6 +381,9 @@ final class ScreviaSettings: ObservableObject {
         hideDesktopIcons = false
         showsLoupe = true
         snapToElements = true
+        accentChoice = .screvia
+        selectionDimming = .standard
+        showsSelectionGuides = true
         usesSystemAreaSelection = false
         showsRecordingIndicator = true
         textJoinLines = false

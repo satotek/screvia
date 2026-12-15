@@ -73,7 +73,7 @@ final class AnnotationEditorController {
         // view also resizes the window to the content's ideal size, and the
         // canvas sizes itself from the window, so the two can chase each
         // other until AppKit aborts with too many constraint passes.
-        let hosting = NSHostingView(rootView: editor)
+        let hosting = NSHostingView(rootView: editor.screviaAccented())
         hosting.sizingOptions = [.minSize]
         window.contentView = hosting
         window.center()

@@ -2,6 +2,7 @@ import KeyboardShortcuts
 import SwiftUI
 
 struct CaptureHubView: View {
+    @Environment(\.screviaAccent) private var accent
     let displays: [DisplayInfo]
     let history: [CaptureHistoryEntry]
     let onCaptureFullScreen: (UInt32?) -> Void
@@ -66,7 +67,7 @@ struct CaptureHubView: View {
                         .font(.system(size: 13, weight: .semibold))
                 }
             }
-            .foregroundStyle(ScreviaTheme.accent)
+            .foregroundStyle(accent)
 
             Text("Screvia")
                 .font(.system(size: 13, weight: .semibold))
@@ -79,7 +80,7 @@ struct CaptureHubView: View {
                         .font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(ScreviaTheme.accent)
+                .foregroundStyle(accent)
             }
 
             Menu {
@@ -359,6 +360,7 @@ private struct Keycaps: View {
 }
 
 private struct CaptureModeTile: View {
+    @Environment(\.screviaAccent) private var accent
     let title: String
     let shortcut: String
     let symbol: String
@@ -369,7 +371,7 @@ private struct CaptureModeTile: View {
 
     private var background: Color {
         if accented {
-            return ScreviaTheme.accent.opacity(isHovering ? 0.24 : 0.16)
+            return accent.opacity(isHovering ? 0.24 : 0.16)
         }
         return isHovering ? ScreviaTheme.surfaceHover : ScreviaTheme.surface
     }
@@ -379,12 +381,12 @@ private struct CaptureModeTile: View {
             VStack(spacing: 5) {
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(accented || isHovering ? ScreviaTheme.accent : Color.primary.opacity(0.75))
+                    .foregroundStyle(accented || isHovering ? accent : Color.primary.opacity(0.75))
                 Text(title)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(accented ? ScreviaTheme.accent : Color.primary)
+                    .foregroundStyle(accented ? accent : Color.primary)
                 if !shortcut.isEmpty {
-                    Keycaps(shortcut: shortcut, tint: accented ? ScreviaTheme.accent : Color.secondary)
+                    Keycaps(shortcut: shortcut, tint: accented ? accent : Color.secondary)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -437,6 +439,7 @@ private struct RecordTile: View {
 }
 
 private struct DisplayChip: View {
+    @Environment(\.screviaAccent) private var accent
     let title: String
     let isSelected: Bool
     let action: () -> Void
@@ -447,13 +450,13 @@ private struct DisplayChip: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? ScreviaTheme.accent : Color.secondary)
+                .foregroundStyle(isSelected ? accent : Color.secondary)
                 .lineLimit(1)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
                     isSelected
-                        ? ScreviaTheme.accent.opacity(0.14)
+                        ? accent.opacity(0.14)
                         : (isHovering ? ScreviaTheme.surfaceHover : ScreviaTheme.surface),
                     in: Capsule()
                 )
@@ -465,6 +468,7 @@ private struct DisplayChip: View {
 }
 
 private struct RecentCaptureCard: View {
+    @Environment(\.screviaAccent) private var accent
     let entry: CaptureHistoryEntry
     let onEdit: () -> Void
     let onCopy: () -> Void
@@ -494,7 +498,7 @@ private struct RecentCaptureCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(isHovering ? ScreviaTheme.accent.opacity(0.6) : ScreviaTheme.hairline, lineWidth: 1)
+                            .strokeBorder(isHovering ? accent.opacity(0.6) : ScreviaTheme.hairline, lineWidth: 1)
                     }
                     .overlay(alignment: .topLeading) {
                         if entry.kind == .scrolling {
@@ -504,7 +508,7 @@ private struct RecentCaptureCard: View {
                                 .lineLimit(1)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 3)
-                                .background(ScreviaTheme.accent.opacity(0.92), in: Capsule())
+                                .background(accent.opacity(0.92), in: Capsule())
                                 .padding(5)
                         }
                     }
@@ -598,6 +602,7 @@ private struct ToolButton: View {
 /// An icon over a short name, shared by the tool buttons and the timer's
 /// menu so the five line up.
 private struct ToolLabel: View {
+    @Environment(\.screviaAccent) private var accent
     let symbol: String
     let title: String
     let accented: Bool
@@ -610,11 +615,11 @@ private struct ToolLabel: View {
             // otherwise push their names out of line.
             Image(systemName: symbol)
                 .font(.system(size: 14))
-                .foregroundStyle(accented ? ScreviaTheme.accent : (isHovering ? Color.primary : Color.primary.opacity(0.75)))
+                .foregroundStyle(accented ? accent : (isHovering ? Color.primary : Color.primary.opacity(0.75)))
                 .frame(height: 18)
             Text(title)
                 .font(.system(size: 10))
-                .foregroundStyle(accented ? ScreviaTheme.accent : (isHovering ? Color.primary : Color.secondary))
+                .foregroundStyle(accented ? accent : (isHovering ? Color.primary : Color.secondary))
                 .lineLimit(1)
                 .fixedSize()
         }

@@ -22,7 +22,7 @@ final class AboutWindowController {
         window.title = ""
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
-        window.contentView = NSHostingView(rootView: AboutView())
+        window.contentView = NSHostingView(rootView: AboutView().screviaAccented())
         window.center()
         window.isReleasedWhenClosed = false
 

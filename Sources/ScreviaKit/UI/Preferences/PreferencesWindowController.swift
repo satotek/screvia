@@ -17,7 +17,9 @@ final class PreferencesWindowController {
         let tabs = NSTabViewController()
         tabs.tabStyle = .toolbar
         for tab in PreferencesTab.allCases {
-            let pane = NSHostingController(rootView: PreferencesPane(tab: tab, settings: settings, updater: updater))
+            let pane = NSHostingController(
+                rootView: PreferencesPane(tab: tab, settings: settings, updater: updater).screviaAccented()
+            )
             // The window takes each pane's size as it is chosen.
             pane.sizingOptions = .preferredContentSize
             // The tab view controller titles the window after the open pane.

@@ -8,6 +8,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
     case saving
     case capture
     case appearance
+    case theme
     case shortcuts
 
     var id: String { rawValue }
@@ -31,6 +32,8 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
             return "viewfinder"
         case .appearance:
             return "rectangle.on.rectangle"
+        case .theme:
+            return "paintpalette"
         case .shortcuts:
             return "keyboard"
         }
@@ -56,6 +59,8 @@ struct PreferencesPane: View {
                     CapturePreferences(settings: settings)
                 case .appearance:
                     AppearancePreferences(settings: settings)
+                case .theme:
+                    ThemePreferences(settings: settings)
                 case .shortcuts:
                     ShortcutPreferences()
                 }

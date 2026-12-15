@@ -241,6 +241,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                     NSApp.terminate(nil)
                 }
             )
+            .screviaAccented()
         )
         capturePopover = popover
         NSApp.activate(ignoringOtherApps: true)

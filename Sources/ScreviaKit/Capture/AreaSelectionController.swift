@@ -18,6 +18,7 @@ final class AreaSelectionController {
     func start(
         showsLoupe: Bool = true,
         snapsToElements: Bool = false,
+        appearance: SelectionAppearance = .standard,
         hint: String? = nil,
         selectsScreenOnClick: Bool = false,
         stills: [CGDirectDisplayID: CGImage] = [:],
@@ -47,6 +48,7 @@ final class AreaSelectionController {
         windows = NSScreen.screens.map { screen in
             let selectionView = AreaSelectionView(frame: NSRect(origin: .zero, size: screen.frame.size))
             selectionView.hint = resolvedHint
+            selectionView.overlayStyle = appearance
             selectionView.selectsScreenOnClick = selectsScreenOnClick
             selectionView.setAccessibilityElement(false)
             let still = ScreenUtilities.displayID(for: screen).flatMap { stills[$0] }
@@ -223,6 +225,7 @@ private final class AreaSelectionView: NSView {
     var loupe: SelectionLoupe?
     var hint: String?
     var selectsScreenOnClick = false
+    var overlayStyle = SelectionAppearance.standard
 
     private var startPoint: CGPoint?
     private var currentPoint: CGPoint?
@@ -270,7 +273,7 @@ private final class AreaSelectionView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
-        NSColor.black.withAlphaComponent(0.42).setFill()
+        NSColor.black.withAlphaComponent(overlayStyle.dimming.opacity).setFill()
         bounds.fill()
 
         if isDragging, let selection = selectionRect {
@@ -279,9 +282,14 @@ private final class AreaSelectionView: NSView {
             selection.fill()
             NSGraphicsContext.current?.compositingOperation = .sourceOver
 
-            NSColor.white.setStroke()
+            // The accent over a white halo, as in the editor, so the frame
+            // shows on light and dark content and carries the chosen colour.
             let border = NSBezierPath(rect: selection)
-            border.lineWidth = 1.5
+            NSColor.white.withAlphaComponent(0.85).setStroke()
+            border.lineWidth = 3.5
+            border.stroke()
+            overlayStyle.accent.setStroke()
+            border.lineWidth = 1.75
             border.stroke()
 
             drawSizeLabel(for: selection)
@@ -299,7 +307,7 @@ private final class AreaSelectionView: NSView {
     }
 
     private func drawSnapHighlight(for rect: CGRect) {
-        let accent = NSColor(ScreviaTheme.accent)
+        let accent = overlayStyle.accent
 
         NSColor.clear.setFill()
         NSGraphicsContext.current?.compositingOperation = .clear
@@ -497,14 +505,9 @@ private final class AreaSelectionView: NSView {
 
         // Faint guides across the whole screen, to line the first corner up
         // with what is on it, then the pointer's own cross.
-        let guides = NSBezierPath()
-        guides.move(to: CGPoint(x: bounds.minX, y: point.y))
-        guides.line(to: CGPoint(x: bounds.maxX, y: point.y))
-        guides.move(to: CGPoint(x: point.x, y: bounds.minY))
-        guides.line(to: CGPoint(x: point.x, y: bounds.maxY))
-        NSColor.white.withAlphaComponent(0.28).setStroke()
-        guides.lineWidth = 1
-        guides.stroke()
+        if overlayStyle.showsGuides {
+            drawGuides(through: point)
+        }
 
         let path = NSBezierPath()
         path.move(to: CGPoint(x: point.x - 12, y: point.y))
@@ -514,5 +517,16 @@ private final class AreaSelectionView: NSView {
         NSColor.white.withAlphaComponent(0.9).setStroke()
         path.lineWidth = 1
         path.stroke()
+    }
+
+    private func drawGuides(through point: CGPoint) {
+        let guides = NSBezierPath()
+        guides.move(to: CGPoint(x: bounds.minX, y: point.y))
+        guides.line(to: CGPoint(x: bounds.maxX, y: point.y))
+        guides.move(to: CGPoint(x: point.x, y: bounds.minY))
+        guides.line(to: CGPoint(x: point.x, y: bounds.maxY))
+        NSColor.white.withAlphaComponent(0.28).setStroke()
+        guides.lineWidth = 1
+        guides.stroke()
     }
 }

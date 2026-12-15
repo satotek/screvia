@@ -64,6 +64,7 @@ enum AppIconAsset {
 }
 
 struct AboutAppIcon: View {
+    @Environment(\.screviaAccent) private var accent
     @State private var image: NSImage?
 
     var body: some View {
@@ -76,7 +77,7 @@ struct AboutAppIcon: View {
             } else {
                 Image(systemName: "camera.viewfinder")
                     .font(.system(size: 40, weight: .medium))
-                    .foregroundStyle(ScreviaTheme.accent)
+                    .foregroundStyle(accent)
                     .background(
                         ScreviaTheme.surface,
                         in: RoundedRectangle(cornerRadius: 19, style: .continuous)

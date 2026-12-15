@@ -43,6 +43,9 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertTrue(settings.snapToElements)
         XCTAssertFalse(settings.usesSystemAreaSelection)
         XCTAssertTrue(settings.showsRecordingIndicator)
+        XCTAssertEqual(settings.accentChoice, .screvia)
+        XCTAssertEqual(settings.selectionDimming, .standard)
+        XCTAssertTrue(settings.showsSelectionGuides)
     }
 
     func testDefaultSaveDirectoryIsAScreviaFolder() {
@@ -85,6 +88,9 @@ final class ScreviaSettingsTests: XCTestCase {
         settings.snapToElements = false
         settings.usesSystemAreaSelection = true
         settings.showsRecordingIndicator = false
+        settings.accentChoice = .coral
+        settings.selectionDimming = .dark
+        settings.showsSelectionGuides = false
         settings.textJoinLines = true
         settings.textLanguage = .english
         settings.historyLimit = 100
@@ -118,6 +124,9 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertFalse(reloaded.snapToElements)
         XCTAssertTrue(reloaded.usesSystemAreaSelection)
         XCTAssertFalse(reloaded.showsRecordingIndicator)
+        XCTAssertEqual(reloaded.accentChoice, .coral)
+        XCTAssertEqual(reloaded.selectionDimming, .dark)
+        XCTAssertFalse(reloaded.showsSelectionGuides)
         XCTAssertTrue(reloaded.textJoinLines)
         XCTAssertEqual(reloaded.textLanguage, .english)
         XCTAssertEqual(reloaded.historyLimit, 100)
@@ -165,12 +174,16 @@ final class ScreviaSettingsTests: XCTestCase {
         defaults.set("bmp", forKey: "imageFormat")
         defaults.set("centre", forKey: "thumbnailPosition")
         defaults.set("neon", forKey: "backgroundStyle")
+        defaults.set("gold", forKey: "accentChoice")
+        defaults.set("blackout", forKey: "selectionDimming")
 
         let settings = ScreviaSettings(defaults: defaults)
 
         XCTAssertEqual(settings.imageFormat, .png)
         XCTAssertEqual(settings.thumbnailPosition, .bottomRight)
         XCTAssertEqual(settings.backgroundStyle, .none)
+        XCTAssertEqual(settings.accentChoice, .screvia)
+        XCTAssertEqual(settings.selectionDimming, .standard)
     }
 
     /// A style written by a build with different fields must not stop the
@@ -231,6 +244,9 @@ final class ScreviaSettingsTests: XCTestCase {
         settings.snapToElements = false
         settings.usesSystemAreaSelection = true
         settings.showsRecordingIndicator = false
+        settings.accentChoice = .purple
+        settings.selectionDimming = .light
+        settings.showsSelectionGuides = false
 
         settings.reset()
 
@@ -251,6 +267,9 @@ final class ScreviaSettingsTests: XCTestCase {
         XCTAssertTrue(settings.snapToElements)
         XCTAssertFalse(settings.usesSystemAreaSelection)
         XCTAssertTrue(settings.showsRecordingIndicator)
+        XCTAssertEqual(settings.accentChoice, .screvia)
+        XCTAssertEqual(settings.selectionDimming, .standard)
+        XCTAssertTrue(settings.showsSelectionGuides)
     }
 
     func testResetIsPersistedRatherThanOnlyInMemory() {
@@ -266,6 +285,25 @@ final class ScreviaSettingsTests: XCTestCase {
     }
 
     // MARK: - ImageFormat
+
+    func testTheAccentChoiceIsStoredUnderTheKeyTheSwiftUIRootsRead() {
+        let settings = ScreviaSettings(defaults: defaults)
+        settings.accentChoice = .mint
+
+        XCTAssertEqual(defaults.string(forKey: AccentChoice.defaultsKey), "mint")
+    }
+
+    func testSelectionAppearanceMirrorsTheStoredValues() {
+        let settings = ScreviaSettings(defaults: defaults)
+        settings.accentChoice = .coral
+        settings.selectionDimming = .light
+        settings.showsSelectionGuides = false
+
+        let appearance = settings.selectionAppearance
+        XCTAssertEqual(appearance.accent, AccentChoice.coral.nsColor)
+        XCTAssertEqual(appearance.dimming, .light)
+        XCTAssertFalse(appearance.showsGuides)
+    }
 
     func testImageFormatFileExtensions() {
         XCTAssertEqual(ImageFormat.png.fileExtension, "png")
