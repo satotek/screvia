@@ -311,10 +311,15 @@ struct CapturePreferences: View {
         PreferencesRow(L10n.text("preferences.captureOptions")) {
             Toggle(L10n.text("preferences.includeCursor"), isOn: $settings.includeCursor)
             Toggle(L10n.text("preferences.hideDesktopIcons"), isOn: $settings.hideDesktopIcons)
-            Toggle(L10n.text("preferences.showsLoupe"), isOn: $settings.showsLoupe)
-            PreferencesHint(L10n.text("preferences.showsLoupeHint"))
-            Toggle(L10n.text("preferences.snapToElements"), isOn: $settings.snapToElements)
-            PreferencesHint(L10n.text("preferences.snapToElementsHint"))
+            // Both belong to Screvia's own overlay, which the system tool
+            // replaces; left enabled they would look on while doing nothing.
+            Group {
+                Toggle(L10n.text("preferences.showsLoupe"), isOn: $settings.showsLoupe)
+                PreferencesHint(L10n.text("preferences.showsLoupeHint"))
+                Toggle(L10n.text("preferences.snapToElements"), isOn: $settings.snapToElements)
+                PreferencesHint(L10n.text("preferences.snapToElementsHint"))
+            }
+            .disabled(settings.usesSystemAreaSelection)
             Toggle(L10n.text("preferences.usesSystemAreaSelection"), isOn: $settings.usesSystemAreaSelection)
             PreferencesHint(L10n.text("preferences.usesSystemAreaSelectionHint"))
         }
