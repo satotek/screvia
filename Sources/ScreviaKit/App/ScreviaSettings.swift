@@ -75,7 +75,7 @@ nonisolated struct CaptureStyleOptions {
 }
 
 final class ScreviaSettings: ObservableObject {
-    private enum Key {
+    enum Key {
         static let saveDirectoryPath = "saveDirectoryPath"
         static let imageFormat = "imageFormat"
         static let jpegQuality = "jpegQuality"
@@ -287,8 +287,11 @@ final class ScreviaSettings: ObservableObject {
 
     static let historyLimitChoices = [10, 30, 50, 100]
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, configuration: [String: Any] = [:]) {
         self.defaults = defaults
+        // A declarative configuration file wins over stored preferences,
+        // so managers like Nix can pin settings across launches.
+        ScreviaConfig.apply(configuration, to: defaults)
 
         let defaultDirectory = Self.defaultSaveDirectoryURL.path
         saveDirectoryPath = defaults.string(forKey: Key.saveDirectoryPath) ?? defaultDirectory

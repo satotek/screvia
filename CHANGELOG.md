@@ -6,6 +6,14 @@ version cannot be released until its section is written.
 
 ## [Unreleased]
 
+### Added
+
+- Configuration file support: at launch Screvia reads
+  `~/.config/screvia/config.json` (or `$SCREVIA_CONFIG_FILE`) and applies
+  it over the stored preferences, so settings can be managed
+  declaratively, e.g. by Nix/Home Manager. Keys the file names win at
+  every launch; see [docs/configuration.md](docs/configuration.md).
+
 ## [0.7.0] - 2026-12-15
 
 ### Added

@@ -135,6 +135,7 @@ previews, CI and troubleshooting.
 ## Documentation
 
 - [Architecture](docs/architecture.md) — how the app is structured and why
+- [Configuration](docs/configuration.md) — managing settings with a JSON file (Nix/Home Manager)
 - [Build and packaging](docs/build-and-packaging.md) — the hybrid
   XcodeGen/SwiftPM setup, scripts, CI
 - [Testing](docs/testing.md) — what is covered, what deliberately is not, and

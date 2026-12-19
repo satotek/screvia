@@ -12,7 +12,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         super.init()
     }
 
-    private let settings = ScreviaSettings()
+    private let settings = ScreviaSettings(configuration: ScreviaConfig.loadFromSearchPath())
     private lazy var captureCoordinator = CaptureCoordinator(settings: settings)
     private let windowsCoordinator = WindowsCoordinator()
     private let updater = SoftwareUpdater()
