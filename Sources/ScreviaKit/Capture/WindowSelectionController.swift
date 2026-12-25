@@ -83,24 +83,39 @@ enum WindowCatalog {
 final class WindowSelectionController {
     private var entries: [(window: SelectionWindow, screen: NSScreen)] = []
     private var completion: ((CapturableWindow, NSScreen) -> Void)?
+    private var onCancel: (() -> Void)?
+    private var onSwitchToArea: (() -> Void)?
     private var highlightedWindow: CapturableWindow?
 
+    /// With `onSwitchToArea`, Space takes the overlay down and calls it
+    /// instead of `onCancel`. Without `activatesApp`, the app underneath stays
+    /// active, as it does while an area is chosen.
     func start(
         hint: String = L10n.text("selection.windowHint"),
         appearance: SelectionAppearance = .standard,
+        activatesApp: Bool = true,
+        onSwitchToArea: (() -> Void)? = nil,
+        onCancel: (() -> Void)? = nil,
         completion: @escaping (CapturableWindow, NSScreen) -> Void
     ) {
         guard !NSScreen.screens.isEmpty else {
+            onCancel?()
             return
         }
 
         self.completion = completion
+        self.onCancel = onCancel
+        self.onSwitchToArea = onSwitchToArea
+        let resolvedHint = onSwitchToArea == nil
+            ? hint
+            : "\(hint)  ·  \(L10n.text("selection.switchToAreaHint"))"
         entries = NSScreen.screens.map { screen in
             let selectionView = WindowSelectionView(
                 frame: NSRect(origin: .zero, size: screen.frame.size),
-                hint: hint,
+                hint: resolvedHint,
                 appearance: appearance
             )
+            selectionView.picksOnFirstClick = !activatesApp
             selectionView.onMouseMoved = { [weak self] in
                 self?.updateHighlight()
             }
@@ -110,10 +125,16 @@ final class WindowSelectionController {
             selectionView.onCancel = { [weak self] in
                 self?.cancel()
             }
+            selectionView.onSpace = { [weak self] in
+                self?.switchToArea()
+            }
 
             let window = SelectionWindow(
                 contentRect: screen.frame,
-                styleMask: [.borderless],
+                // A nonactivating panel would leave Screvia inactive when
+                // clicked, and a scrolling capture has to be active to yield
+                // to the chosen app.
+                styleMask: activatesApp ? [.borderless] : [.borderless, .nonactivatingPanel],
                 backing: .buffered,
                 defer: false
             )
@@ -124,10 +145,15 @@ final class WindowSelectionController {
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             window.contentView = selectionView
             window.isReleasedWhenClosed = false
+            // A panel's default; it would hide the overlay while Screvia is not
+            // the active app.
+            window.hidesOnDeactivate = false
             return (window, screen)
         }
 
-        NSApp.activate(ignoringOtherApps: true)
+        if activatesApp {
+            NSApp.activate(ignoringOtherApps: true)
+        }
         entries.forEach { $0.window.orderFrontRegardless() }
         if let activeWindow = entries.first(where: { $0.window.frame.contains(NSEvent.mouseLocation) })?.window
             ?? entries.first?.window {
@@ -137,11 +163,25 @@ final class WindowSelectionController {
         updateHighlight()
     }
 
+    private func switchToArea() {
+        guard let onSwitchToArea else {
+            return
+        }
+        // The capture goes on in the other overlay, so it is not cancelled.
+        onCancel = nil
+        cancel()
+        onSwitchToArea()
+    }
+
     func cancel() {
         entries.forEach { $0.window.orderOut(nil) }
         entries = []
         completion = nil
         highlightedWindow = nil
+        onSwitchToArea = nil
+        let onCancel = onCancel
+        self.onCancel = nil
+        onCancel?()
     }
 
     private func updateHighlight() {
@@ -171,12 +211,14 @@ final class WindowSelectionController {
         entries = []
         self.completion = nil
         self.highlightedWindow = nil
+        onCancel = nil
+        onSwitchToArea = nil
 
         completion(highlightedWindow, ScreenUtilities.screenAtMouse() ?? screen)
     }
 }
 
-private final class SelectionWindow: NSWindow {
+private final class SelectionWindow: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 }
@@ -184,9 +226,13 @@ private final class SelectionWindow: NSWindow {
 private final class WindowSelectionView: NSView {
     let hint: String
     let overlayStyle: SelectionAppearance
+    /// Off when Screvia should be active: a first click that finds it is not
+    /// only activates it, so a window is never picked before that is done.
+    var picksOnFirstClick = false
     var onMouseMoved: (() -> Void)?
     var onMouseDown: (() -> Void)?
     var onCancel: (() -> Void)?
+    var onSpace: (() -> Void)?
     var highlightedFrame: CGRect?
     var highlightedTitle: String?
 
@@ -203,6 +249,8 @@ private final class WindowSelectionView: NSView {
     }
 
     override var acceptsFirstResponder: Bool { true }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { picksOnFirstClick }
 
     override func updateTrackingAreas() {
         trackingAreas.forEach(removeTrackingArea)
@@ -262,6 +310,14 @@ private final class WindowSelectionView: NSView {
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 53 {
             onCancel?()
+            return
+        }
+        if event.keyCode == 49,
+           event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]) {
+            // Still held from switching here, it would switch straight back.
+            if !event.isARepeat {
+                onSpace?()
+            }
             return
         }
         super.keyDown(with: event)

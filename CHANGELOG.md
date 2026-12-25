@@ -6,6 +6,11 @@ version cannot be released until its section is written.
 
 ## [Unreleased]
 
+### Added
+
+- Press Space while choosing an area to capture a window instead, as with
+  macOS's own ⌘⇧4. Space again goes back to choosing an area.
+
 ## [0.8.0] - 2026-12-20
 
 ### Added

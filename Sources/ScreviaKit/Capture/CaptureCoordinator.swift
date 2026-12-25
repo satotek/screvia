@@ -195,7 +195,19 @@ final class CaptureCoordinator: ObservableObject {
         let app = Self.sourceAppName()
         // The self-timer is there to wait for the screen to change, which a
         // still taken now would not show.
-        selectArea(freezing: settings.captureDelay == 0, onCancel: { onScreenRead?() }) { [weak self] selection, screen, frozen in
+        selectArea(
+            freezing: settings.captureDelay == 0,
+            onWindow: { [weak self] window, screen in
+                guard let self else {
+                    onScreenRead?()
+                    return
+                }
+                self.afterDelay { [weak self] in
+                    self?.captureSelectedWindow(window, on: screen, onScreenRead: onScreenRead)
+                }
+            },
+            onCancel: { onScreenRead?() }
+        ) { [weak self] selection, screen, frozen in
             guard let self else {
                 onScreenRead?()
                 return
@@ -265,9 +277,11 @@ final class CaptureCoordinator: ObservableObject {
     /// screen to crop: whatever closes once the overlay takes the pointer,
     /// like a menu bar app's menu, is then still in the capture. Without
     /// permission to record the screen, or if a still fails, the area is
-    /// chosen on the live screen and `completion` gets nil.
+    /// chosen on the live screen and `completion` gets nil. With `onWindow`,
+    /// Space switches to choosing a window instead, and back.
     private func selectArea(
         freezing: Bool,
+        onWindow: ((CapturableWindow, NSScreen) -> Void)? = nil,
         onCancel: @escaping () -> Void,
         completion: @escaping (CGRect, NSScreen, FrozenScreen?) -> Void
     ) {
@@ -282,20 +296,13 @@ final class CaptureCoordinator: ObservableObject {
                 onCancel()
                 return
             }
-            controller.start(
-                showsLoupe: self.settings.showsLoupe,
-                snapsToElements: self.settings.snapToElements,
-                appearance: self.settings.selectionAppearance,
-                stills: frozen.mapValues(\.still),
-                onCancel: { [weak self] in
-                    self?.areaSelectionController = nil
-                    onCancel()
-                }
-            ) { [weak self] selection, screen in
-                self?.areaSelectionController = nil
-                self?.rememberArea(selection, on: screen)
-                completion(selection, screen, ScreenUtilities.displayID(for: screen).flatMap { frozen[$0] })
-            }
+            self.showAreaSelection(
+                controller,
+                frozen: frozen,
+                onWindow: onWindow,
+                onCancel: onCancel,
+                completion: completion
+            )
         }
 
         guard freezing, CGPreflightScreenCaptureAccess() else {
@@ -324,6 +331,62 @@ final class CaptureCoordinator: ObservableObject {
             if hidesIcons {
                 self?.desktopCover.hide()
             }
+        }
+    }
+
+    private func showAreaSelection(
+        _ controller: AreaSelectionController,
+        frozen: [CGDirectDisplayID: FrozenScreen],
+        onWindow: ((CapturableWindow, NSScreen) -> Void)?,
+        onCancel: @escaping () -> Void,
+        completion: @escaping (CGRect, NSScreen, FrozenScreen?) -> Void
+    ) {
+        var onSwitchToWindow: (() -> Void)?
+        if let onWindow {
+            onSwitchToWindow = { [weak self] in
+                guard let self else {
+                    onCancel()
+                    return
+                }
+                self.areaSelectionController = nil
+                self.selectWindow(
+                    activatesApp: false,
+                    onSwitchToArea: { [weak self] in
+                        guard let self else {
+                            onCancel()
+                            return
+                        }
+                        let controller = AreaSelectionController()
+                        self.areaSelectionController = controller
+                        // The same stills: a menu open when the capture began
+                        // may have closed since.
+                        self.showAreaSelection(
+                            controller,
+                            frozen: frozen,
+                            onWindow: onWindow,
+                            onCancel: onCancel,
+                            completion: completion
+                        )
+                    },
+                    onCancel: onCancel,
+                    completion: onWindow
+                )
+            }
+        }
+        controller.start(
+            showsLoupe: settings.showsLoupe,
+            snapsToElements: settings.snapToElements,
+            appearance: settings.selectionAppearance,
+            stills: frozen.mapValues(\.still),
+            onSwitchToWindow: onSwitchToWindow,
+            onCancel: { [weak self] in
+                self?.areaSelectionController = nil
+                onCancel()
+            }
+        ) { [weak self] selection, screen in
+            self?.areaSelectionController = nil
+            self?.rememberArea(selection, on: screen)
+            completion(selection, screen, ScreenUtilities.displayID(for: screen).flatMap { frozen[$0] })
         }
     }
 
@@ -683,23 +746,49 @@ final class CaptureCoordinator: ObservableObject {
 
     func captureWindow() {
         cancelSelection()
-        let controller = WindowSelectionController()
-        windowSelectionController = controller
-        controller.start(appearance: settings.selectionAppearance) { [weak self] selectedWindow, screen in
-            guard let self else {
-                return
-            }
-
-            self.windowSelectionController = nil
-
-            self.afterDelay { [weak self] in
+        selectWindow { [weak self] selectedWindow, screen in
+            self?.afterDelay { [weak self] in
                 self?.captureSelectedWindow(selectedWindow, on: screen)
             }
         }
     }
 
-    private func captureSelectedWindow(_ selectedWindow: CapturableWindow, on screen: NSScreen) {
+    private func selectWindow(
+        activatesApp: Bool = true,
+        onSwitchToArea: (() -> Void)? = nil,
+        onCancel: (() -> Void)? = nil,
+        completion: @escaping (CapturableWindow, NSScreen) -> Void
+    ) {
+        let controller = WindowSelectionController()
+        windowSelectionController = controller
+        controller.start(
+            appearance: settings.selectionAppearance,
+            activatesApp: activatesApp,
+            onSwitchToArea: onSwitchToArea.map { onSwitchToArea in
+                { [weak self] in
+                    self?.windowSelectionController = nil
+                    onSwitchToArea()
+                }
+            },
+            onCancel: { [weak self] in
+                self?.windowSelectionController = nil
+                onCancel?()
+            }
+        ) { [weak self] selectedWindow, screen in
+            self?.windowSelectionController = nil
+            completion(selectedWindow, screen)
+        }
+    }
+
+    /// `onScreenRead` runs once the window has been captured, or has failed
+    /// to be.
+    private func captureSelectedWindow(
+        _ selectedWindow: CapturableWindow,
+        on screen: NSScreen,
+        onScreenRead: (() -> Void)? = nil
+    ) {
         Task { [weak self] in
+            defer { onScreenRead?() }
             guard let self else {
                 return
             }

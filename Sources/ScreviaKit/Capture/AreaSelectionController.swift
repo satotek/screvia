@@ -4,6 +4,7 @@ final class AreaSelectionController {
     private var windows: [SelectionWindow] = []
     private var completion: ((CGRect, NSScreen) -> Void)?
     private var onCancel: (() -> Void)?
+    private var onSwitchToWindow: (() -> Void)?
     private var snapEngine: ElementSnapEngine?
     private var primaryScreenHeight: CGFloat = 0
 
@@ -14,7 +15,8 @@ final class AreaSelectionController {
     /// without a drag selects the whole screen it is on instead of cancelling
     /// (and snapping stays off). A screen with a still in `stills` shows that
     /// still under the overlay instead of what is live on it, so the selection
-    /// is made on the screen as it was.
+    /// is made on the screen as it was. With `onSwitchToWindow`, Space takes
+    /// the overlay down and calls it instead of `onCancel`, as in ⌘⇧4.
     func start(
         showsLoupe: Bool = true,
         snapsToElements: Bool = false,
@@ -22,6 +24,7 @@ final class AreaSelectionController {
         hint: String? = nil,
         selectsScreenOnClick: Bool = false,
         stills: [CGDirectDisplayID: CGImage] = [:],
+        onSwitchToWindow: (() -> Void)? = nil,
         onCancel: (() -> Void)? = nil,
         completion: @escaping (CGRect, NSScreen) -> Void
     ) {
@@ -32,6 +35,7 @@ final class AreaSelectionController {
 
         self.completion = completion
         self.onCancel = onCancel
+        self.onSwitchToWindow = onSwitchToWindow
         primaryScreenHeight = NSScreen.screens.first(where: { $0.frame.origin == .zero })?.frame.height
             ?? NSScreen.screens.first?.frame.height
             ?? 0
@@ -41,7 +45,11 @@ final class AreaSelectionController {
         // so snapping is also disabled whenever `selectsScreenOnClick` is set.
         let isSnappingActive = snapsToElements && !selectsScreenOnClick && ElementSnapEngine.isAvailable
         snapEngine = isSnappingActive ? ElementSnapEngine() : nil
-        let resolvedHint = hint ?? (isSnappingActive ? L10n.text("selection.elementSnapHint") : nil)
+        let hints = [
+            hint ?? (isSnappingActive ? L10n.text("selection.elementSnapHint") : nil),
+            onSwitchToWindow == nil ? nil : L10n.text("selection.switchToWindowHint")
+        ].compactMap { $0 }
+        let resolvedHint = hints.isEmpty ? nil : hints.joined(separator: "  ·  ")
 
         var initialLookup: (point: CGPoint, screen: NSScreen, view: AreaSelectionView)?
 
@@ -77,6 +85,9 @@ final class AreaSelectionController {
             }
             selectionView.onCancel = { [weak self] in
                 self?.cancel()
+            }
+            selectionView.onSpace = { [weak self] in
+                self?.switchToWindow()
             }
 
             let selectionWindow = SelectionWindow(
@@ -198,7 +209,18 @@ final class AreaSelectionController {
         windows = []
         self.completion = nil
         onCancel = nil
+        onSwitchToWindow = nil
         completion(selection, screen)
+    }
+
+    private func switchToWindow() {
+        guard let onSwitchToWindow else {
+            return
+        }
+        // The capture goes on in the other overlay, so it is not cancelled.
+        onCancel = nil
+        cancel()
+        onSwitchToWindow()
     }
 
     func cancel() {
@@ -207,6 +229,7 @@ final class AreaSelectionController {
         windows.forEach { $0.orderOut(nil) }
         windows = []
         completion = nil
+        onSwitchToWindow = nil
         let onCancel = onCancel
         self.onCancel = nil
         onCancel?()
@@ -221,6 +244,7 @@ private final class SelectionWindow: NSPanel {
 private final class AreaSelectionView: NSView {
     var onSelection: ((CGRect) -> Void)?
     var onCancel: (() -> Void)?
+    var onSpace: (() -> Void)?
     var onPointerMoved: ((CGPoint) -> Void)?
     var loupe: SelectionLoupe?
     var hint: String?
@@ -416,6 +440,15 @@ private final class AreaSelectionView: NSView {
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 53 {
             onCancel?()
+            return
+        }
+        if event.keyCode == 49,
+           event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]) {
+            // Holding Space repeats it, which would flip between the
+            // overlays; mid-drag it would throw away the selection.
+            if !event.isARepeat, startPoint == nil {
+                onSpace?()
+            }
             return
         }
         super.keyDown(with: event)

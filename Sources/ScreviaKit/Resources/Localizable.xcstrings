@@ -5009,6 +5009,38 @@
         }
       }
     },
+    "selection.switchToAreaHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space to select an area"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space で範囲選択に切り替え"
+          }
+        }
+      }
+    },
+    "selection.switchToWindowHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space to pick a window"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space でウィンドウ選択に切り替え"
+          }
+        }
+      }
+    },
     "selection.windowHint": {
       "localizations": {
         "en": {
